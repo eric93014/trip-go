@@ -91,7 +91,8 @@
     background: transparent;
     border: none;
     padding: 1px 0;
-    line-height: 1.3; margin-top: 1px; width: fit-content;
+    line-height: 1.3; margin-top: 2px; width: fit-content; max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     letter-spacing: 0.2px; text-transform: none;
   }
   .last-sync-hint::before {
@@ -124,6 +125,7 @@
     background: #FFFFFF; border: 1.5px solid var(--primary);
     padding: 5px 11px; border-radius: 8px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap; flex-shrink: 0;
     transition: transform 0.1s, background 0.15s;
   }
   .action-box-btn:active { transform: scale(0.96); background: var(--primary-light); }
@@ -219,8 +221,8 @@
   .saved-trip-name { font-size: 14px; font-weight: 700; color: var(--primary); }
   .saved-trip-sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
   .saved-trip-go {
-    font-size: 12px; font-weight: 700; color: var(--primary);
-    background: var(--accent); padding: 4px 10px; border-radius: 99px;
+    font-size: 12px; font-weight: 700; color: #FFFFFF;
+    background: var(--primary); padding: 5px 12px; border-radius: 99px; white-space: nowrap;
   }
 
   .new-trip-divider {
@@ -401,7 +403,7 @@
     background: transparent; color: var(--primary);
     border: none;
     display: inline-flex; align-items: center; justify-content: center;
-    cursor: pointer; padding: 0;
+    cursor: pointer; padding: 0; flex-shrink: 0;
     transition: transform 0.15s, background-color 0.18s, color 0.15s;
   }
   .setting-gear-btn svg {
@@ -419,7 +421,7 @@
   .setting-gear-btn:active .icon-outline, .setting-gear-btn.active .icon-outline { display: none; }
   .day-tab.active {
     background: var(--primary); color: #FFFFFF; border-color: var(--primary);
-    box-shadow: 0 3px 10px rgba(9, 52, 94, 0.22);
+    box-shadow: none;
   }
 
   .itinerary-icon {
@@ -616,7 +618,7 @@
           <input type="number" class="input-field" id="newTripDaysInput" min="1" max="30" value="5" style="margin-bottom:0; font-size:14px;">
         </div>
       </div>
-      <button type="button" class="btn-submit" style="margin-top:0; padding:12px; font-size:14px;" onclick="createAndEnterNewTrip()">建立並進入新行程</button>
+      <button type="button" class="btn-submit" style="margin-top:0; padding:12px; font-size:14px; background:var(--accent); color:var(--primary); font-weight:800; box-shadow:0 2px 8px rgba(242, 192, 1, 0.25);" onclick="createAndEnterNewTrip()">建立並進入新行程</button>
     </div>
   </div>
 </div>
@@ -642,15 +644,15 @@
 
 <!-- 頁面 1：行程表 -->
 <div class="page active" id="page-itinerary">
-  <div class="section-title" style="display:flex; justify-content:space-between; align-items:flex-start;">
-    <div style="display:flex; flex-direction:column; gap:3px;">
-      <span>每日行程表</span>
-      <span id="totalDaysDisplay" style="font-size:12px; color:var(--primary); font-weight:800;">共 3 天</span>
-      <span id="lastUpdatedDisplay" class="last-sync-hint" style="text-transform:none;">尚未有更新紀錄</span>
-    </div>
-    <div style="display:flex; gap:8px; align-items:center; text-transform:none;">
-      <span class="action-box-btn" id="inviteCodeActionBtn" onclick="copyInviteRoomCode()">邀請</span>
-      <span class="action-box-btn" onclick="openExportModal()">分享行程</span>
+  <div class="section-title" style="display:flex; flex-direction:column; gap:2px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; width:100%;">
+      <div style="display:flex; flex-direction:column; gap:3px; min-width:0;">
+        <span style="white-space:nowrap;">每日行程表</span>
+        <span id="totalDaysDisplay" style="font-size:12px; color:var(--primary); font-weight:800; white-space:nowrap;">共 3 天</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; text-transform:none; flex-shrink:0; white-space:nowrap;">
+        <span class="action-box-btn" id="inviteCodeActionBtn" onclick="copyInviteRoomCode()">邀請</span>
+        <span class="action-box-btn" onclick="openExportModal()">分享行程</span>
       <button type="button" class="setting-gear-btn" id="tripSettingGearBtn" onclick="openTripSettingModal()" title="旅遊計畫設定" aria-label="旅遊計畫設定">
         <svg class="icon-outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3.2"/>
@@ -660,7 +662,9 @@
           <path fill-rule="evenodd" clip-rule="evenodd" d="M10.788 3.21c.448-1.077 1.976-1.077 2.424 0l.408.98a1.65 1.65 0 0 0 2.094.906l.998-.375c1.093-.41 2.175.672 1.765 1.765l-.375.998a1.65 1.65 0 0 0 .906 2.094l.98.408c1.077.448 1.077 1.976 0 2.424l-.98.408a1.65 1.65 0 0 0-.906 2.094l.375.998c.41 1.093-.672 2.175-1.765 1.765l-.998-.375a1.65 1.65 0 0 0-2.094.906l-.408.98c-.448 1.077-1.976 1.077-2.424 0l-.408-.98a1.65 1.65 0 0 0-2.094-.906l-.998.375c-1.093.41-2.175-.672-1.765-1.765l.375-.998a1.65 1.65 0 0 0-.906-2.094l-.98-.408c-1.077-.448-1.077-1.976 0-2.424l.98-.408a1.65 1.65 0 0 0 .906-2.094l-.375-.998c-.41-1.093.672-2.175 1.765-1.765l.998.375a1.65 1.65 0 0 0 2.094-.906l.408-.98zM12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/>
         </svg>
       </button>
+      </div>
     </div>
+    <span id="lastUpdatedDisplay" class="last-sync-hint" style="text-transform:none;">尚未有更新紀錄</span>
   </div>
   
   <div class="day-tabs" id="dayTabsContainer"></div>
