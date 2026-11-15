@@ -76,6 +76,38 @@
   .home-icon-btn:active { transform: scale(0.93); background: var(--primary); color: #FFFFFF; }
   .header-actions { display: flex; gap: 8px; align-items: center; }
 
+  /* 離線模式徽章與最後更新時間提示 */
+  .offline-badge {
+    font-size: 11px; font-weight: 800; color: #92400E;
+    background: #FEF3C7; border: 1.5px solid #F59E0B;
+    padding: 3px 9px; border-radius: 99px; white-space: nowrap;
+    display: none; align-items: center; gap: 4px;
+  }
+  .offline-badge.show { display: inline-flex; }
+  /* 2. 最後更新時間與修改者提示：低調極簡小字樣式（柔和灰藍小字＋微光狀態圓點，不搶主視覺） */
+  .last-sync-hint {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.5px; font-weight: 500; color: #94A3B8;
+    background: transparent;
+    border: none;
+    padding: 1px 0;
+    line-height: 1.3; margin-top: 1px; width: fit-content;
+    letter-spacing: 0.2px; text-transform: none;
+  }
+  .last-sync-hint::before {
+    content: "";
+    width: 5px; height: 5px; border-radius: 50%;
+    background: #CBD5E1; flex-shrink: 0;
+  }
+  .last-sync-hint.editing-active {
+    color: #B45309;
+    font-weight: 600;
+  }
+  .last-sync-hint.editing-active::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 2px rgba(242, 192, 1, 0.25);
+  }
+
   /* 右上角名字徽章：深海藍邊框與白底 */
   .user-id-badge {
     font-size: 13px; font-weight: 700; color: var(--primary);
@@ -500,9 +532,24 @@
   .vis-opt.active { border-color: var(--primary); color: var(--primary); background: var(--accent-light); font-weight: 700; }
 
   .export-textarea {
-    width: 100%; height: 260px; background: var(--surface-sub); border: 1px solid var(--separator);
-    border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.5; color: var(--text-main);
-    resize: none; outline: none; margin-bottom: 12px; font-family: inherit;
+    display: none;
+  }
+  .export-preview-box {
+    width: 100%; height: 280px; background: var(--surface-sub); border: 1px solid var(--separator);
+    border-radius: 12px; padding: 14px; font-size: 14px; line-height: 1.55; color: var(--text-main);
+    overflow-y: auto; margin-bottom: 12px; font-family: inherit; text-align: left;
+  }
+  .export-sec-hdr {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 15px; font-weight: 800; color: var(--primary);
+    margin: 12px 0 6px;
+  }
+  .export-sec-hdr svg {
+    width: 18px; height: 18px; flex-shrink: 0; color: var(--primary);
+  }
+  .export-item-row {
+    display: flex; align-items: flex-start; gap: 6px;
+    padding: 4px 0 4px 4px; font-size: 13.5px; color: var(--text-main);
   }
 
   /* 旅遊計畫設定裡顯示的 4 碼旅行編號卡片 */
@@ -543,8 +590,6 @@
       <input type="text" size="1" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="code-digit-box" id="codeDigit3" autocomplete="off">
     </div>
     <div class="gate-error-msg" id="gateErrorMsg"></div>
-
-    <button type="button" class="btn-submit" style="margin-top:0; margin-bottom:10px;" onclick="submitJoinByCode()">進入行程</button>
 
     <!-- 1. 本裝置已加入的行程（前面無圖案） -->
     <div class="saved-trips-section" id="savedTripsSection" style="display:none;">
@@ -588,6 +633,7 @@
     <div class="header-title" id="tripTitleDisplay">Trip GO</div>
   </div>
   <div class="header-actions">
+    <div class="offline-badge" id="offlineBadge" title="目前無網路連線，正在使用離線快取">⚡ 離線瀏覽</div>
     <div class="user-id-badge" id="userIdBadge" onclick="openEditNameModal()" title="點擊修改名字">
       <span id="userIdBadgeText"></span>
     </div>
@@ -600,6 +646,7 @@
     <div style="display:flex; flex-direction:column; gap:3px;">
       <span>每日行程表</span>
       <span id="totalDaysDisplay" style="font-size:12px; color:var(--primary); font-weight:800;">共 3 天</span>
+      <span id="lastUpdatedDisplay" class="last-sync-hint" style="text-transform:none;">尚未有更新紀錄</span>
     </div>
     <div style="display:flex; gap:8px; align-items:center; text-transform:none;">
       <span class="action-box-btn" id="inviteCodeActionBtn" onclick="copyInviteRoomCode()">邀請</span>
@@ -629,7 +676,13 @@
 
 <!-- 頁面 2：口袋名單 -->
 <div class="page" id="page-wishlist">
-  <div class="section-title">想去的景點與美食分類清單</div>
+  <div class="section-title" style="display:flex; justify-content:space-between; align-items:flex-start;">
+    <div style="display:flex; flex-direction:column; gap:3px;">
+      <span>想去的景點與美食分類清單</span>
+      <span id="wishlistTotalCountDisplay" style="font-size:12px; color:var(--primary); font-weight:800;">共 0 個分類・0 個地點</span>
+      <span id="wishlistLastUpdatedDisplay" class="last-sync-hint">尚未有更新紀錄</span>
+    </div>
+  </div>
   
   <div id="wishlistContainer"></div>
   
@@ -862,10 +915,7 @@
       <button type="button" class="btn-submit" style="margin-top:0; width:auto; padding:0 16px; height:42px; font-size:14px; white-space:nowrap;" onclick="addCustomTemplateItem()">＋ 新增</button>
     </div>
     <div class="list-group" id="templateItemsListContainer" style="flex:1; overflow-y:auto; margin-bottom:12px; max-height:42vh;"></div>
-    <div style="display:flex; gap:8px;">
-      <button type="button" class="btn-secondary" style="padding:11px; font-size:13px;" id="saveCurrentAsTemplateBtn" onclick="saveCurrentPackingAsTemplate()">將目前行李存為模板</button>
-      <button type="button" class="btn-secondary" style="padding:11px; font-size:13px; width:auto; white-space:nowrap;" onclick="resetDefaultPackingTemplate()">恢復預設</button>
-    </div>
+    <button type="button" class="btn-secondary" style="padding:11px; font-size:13px;" id="saveCurrentAsTemplateBtn" onclick="saveCurrentPackingAsTemplate()">將目前行李存為模板</button>
   </div>
 </div>
 
@@ -878,10 +928,13 @@
     </div>
     <div class="room-code-card">
       <div>
-        <div style="font-size:11px; opacity:0.85; margin-bottom:2px;">專屬旅行編號（邀請旅伴輸入此 4 碼加入）</div>
+        <div style="font-size:11px; opacity:0.85; margin-bottom:2px;">專屬旅行編號（可複製編號或專屬邀請連結）</div>
         <div class="room-code-digits" id="settingRoomCodeDisplay">----</div>
       </div>
-      <button type="button" class="copy-code-mini-btn" id="copyRoomCodeBtn" onclick="copySettingRoomCode()">複製編號</button>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button type="button" class="copy-code-mini-btn" id="copyRoomCodeBtn" onclick="copySettingRoomCode()">複製編號</button>
+        <button type="button" class="copy-code-mini-btn" id="copyRoomLinkBtn" style="background:#FFFFFF; color:var(--primary);" onclick="copySettingInviteLink()">複製連結</button>
+      </div>
     </div>
     <div style="font-size:12px; color:var(--text-sub); margin-bottom:6px; font-weight:600;">旅程名稱</div>
     <input type="text" class="input-field" id="tripNameInput" placeholder="旅程名稱" onchange="updateTripSettings()">
@@ -891,7 +944,8 @@
     </div>
     <div style="font-size:12px; color:var(--text-sub); margin-bottom:6px; font-weight:600;">天數</div>
     <input type="number" class="input-field" id="daysInput" min="1" max="30" value="3" onchange="updateTripSettings()">
-    <button type="button" class="btn-danger" style="margin-top:8px;" onclick="deleteCurrentTrip()">刪除此行程</button>
+    <div id="settingLastUpdatedDisplay" style="font-size:12px; color:var(--text-sub); margin: 4px 0 10px; font-weight:600; text-align:center;"></div>
+    <button type="button" class="btn-danger" style="margin-top:4px;" onclick="deleteCurrentTrip()">刪除此行程</button>
   </div>
 </div>
 
@@ -902,6 +956,7 @@
       <div class="modal-title">分享行程與口袋名單</div>
       <div class="modal-close" onclick="closeModal('exportModal')">關閉</div>
     </div>
+    <div class="export-preview-box" id="exportPreviewBox"></div>
     <textarea class="export-textarea" id="exportTextarea" readonly></textarea>
     <div style="display:flex; gap:10px;">
       <button class="btn-secondary" style="margin-top:0;" onclick="downloadExportTxt()">下載文字檔 (.txt)</button>
@@ -922,6 +977,18 @@
   </div>
 </div>
 
+<!-- 8. 編輯中鎖定攔截與提示視窗 -->
+<div class="modal-overlay" id="lockAlertModal">
+  <div class="modal-content" style="max-width:400px; text-align:center;">
+    <div style="width:48px; height:48px; border-radius:50%; background:var(--accent-light); border:2px solid var(--accent); display:inline-flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:12px;">🔒</div>
+    <div class="modal-title" style="margin-bottom:8px; text-align:center;">旅伴正在編輯中</div>
+    <div id="lockAlertText" style="font-size:15px; color:var(--text-main); line-height:1.55; margin-bottom:20px; font-weight:600;">
+      旅伴正在編輯此區塊，請稍候再試！
+    </div>
+    <button type="button" class="btn-submit" style="margin-top:0;" onclick="closeModal('lockAlertModal')">我知道了</button>
+  </div>
+</div>
+
 
 
 <script>
@@ -936,6 +1003,12 @@
   };
   firebase.initializeApp(firebaseConfig);
   const db = firebase.firestore();
+  // 啟用 Firebase Firestore 離線持久化快取，沒網路時也能瀏覽與暫存修改
+  if (db && typeof db.enablePersistence === 'function') {
+      db.enablePersistence({ synchronizeTabs: true }).catch((err) => {
+          console.warn("Firestore offline persistence warning:", err.code);
+      });
+  }
 
   let currentTripDocId = 'TRIPNOTES-MAIN';
   let docRef = db.collection("trips").doc(currentTripDocId);
@@ -954,9 +1027,6 @@
     '🚆': 'trans', 'trans': 'trans',
     '🏠': 'hotel', 'hotel': 'hotel',
     '🛍️': 'shop', 'shop': 'shop'
-  };
-  const TYPE_KEY_TO_LABEL = {
-    spot: '[景點]', food: '[美食]', trans: '[交通]', hotel: '[住宿]', shop: '[購物]'
   };
   function normalizeItemTypeKey(iconVal) {
     return EMOJI_TO_TYPE_KEY[iconVal] || 'spot';
@@ -1022,6 +1092,14 @@
       roomCode: '',
       startDate: formatDate(new Date()),
       days: 3,
+      updatedAt: 0,
+      updatedBy: '',
+      itineraryUpdatedAt: 0,
+      itineraryUpdatedBy: '',
+      wishlistUpdatedAt: 0,
+      wishlistUpdatedBy: '',
+      itineraryLock: null,
+      wishlistLock: null,
       itinerary: [],
       wishCats: [],
       wishlist: [],
@@ -1073,8 +1151,32 @@
       navEl.classList.add('active');
   }
 
-  // 2. 設置 4 碼獨立數字框：支援直接貼上 4 碼、自動跳格與退格刪除
-  function fillCodeDigitsFromString(str) {
+  let isVerifyingRoomCode = false;
+  let lastAutoVerifiedKey = '';
+
+  function checkAndAutoSubmitJoin() {
+      const code = getEnteredRoomCode();
+      if (!/^[0-9]{4}$/.test(code)) {
+          lastAutoVerifiedKey = '';
+          return;
+      }
+      const nameVal = (document.getElementById('welcomeNameInput').value || '').trim();
+      if (!nameVal) {
+          const errEl = document.getElementById('gateErrorMsg');
+          if (errEl) {
+              errEl.style.color = '#09345E';
+              errEl.textContent = '請輸入上方姓名，即可自動進入行程！';
+          }
+          return;
+      }
+      const key = `${nameVal}::${code}`;
+      if (isVerifyingRoomCode || lastAutoVerifiedKey === key) return;
+      lastAutoVerifiedKey = key;
+      submitJoinByCode();
+  }
+
+  // 2. 設置 4 碼獨立數字框：支援直接貼上 4 碼、自動跳格與退格刪除，輸滿 4 碼立即自動驗證進入
+  function fillCodeDigitsFromString(str, skipAutoSubmit) {
       const digits = String(str || '').replace(/[^0-9]/g, '').slice(0, 4);
       if (!digits) return false;
       const inputs = [0, 1, 2, 3].map(i => document.getElementById('codeDigit' + i));
@@ -1084,10 +1186,25 @@
       document.getElementById('gateErrorMsg').textContent = '';
       const nextIdx = Math.min(digits.length, 3);
       if (inputs[nextIdx]) inputs[nextIdx].focus();
+      if (!skipAutoSubmit && digits.length === 4) {
+          checkAndAutoSubmitJoin();
+      }
       return true;
   }
 
   function setupCodeDigitInputs() {
+      const nameInp = document.getElementById('welcomeNameInput');
+      if (nameInp) {
+          nameInp.addEventListener('input', () => {
+              if (/^[0-9]{4}$/.test(getEnteredRoomCode())) {
+                  checkAndAutoSubmitJoin();
+              }
+          });
+          nameInp.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') submitJoinByCode();
+          });
+      }
+
       const inputs = [0, 1, 2, 3].map(i => document.getElementById('codeDigit' + i));
       inputs.forEach((inp, idx) => {
           if (!inp) return;
@@ -1101,6 +1218,7 @@
                   document.getElementById('gateErrorMsg').textContent = '';
                   const focusIdx = Math.min(idx + cleaned.length, 3);
                   inputs[focusIdx].focus();
+                  checkAndAutoSubmitJoin();
                   return;
               }
               e.target.value = cleaned.slice(-1);
@@ -1108,11 +1226,13 @@
               if (e.target.value && idx < 3) {
                   inputs[idx + 1].focus();
               }
+              checkAndAutoSubmitJoin();
           });
           inp.addEventListener('keydown', (e) => {
               if (e.key === 'Backspace' && !e.target.value && idx > 0) {
                   inputs[idx - 1].focus();
                   inputs[idx - 1].value = '';
+                  lastAutoVerifiedKey = '';
               } else if (e.key === 'Enter') {
                   submitJoinByCode();
               }
@@ -1156,6 +1276,10 @@
   function initApp() {
       initModalTypeIcons();
       setupCodeDigitInputs();
+      window.addEventListener('online', updateNetworkStatusUI);
+      window.addEventListener('offline', updateNetworkStatusUI);
+      updateNetworkStatusUI();
+      setInterval(updateLastUpdatedUI, 5000);
 
       const editNameInp = document.getElementById('editNameInput');
       if (editNameInp) {
@@ -1173,8 +1297,33 @@
       const savedUid = localStorage.getItem('tripnotes_current_user_id');
       if (savedUid) currentUserId = savedUid.trim();
 
+      const urlInviteCode = extractInviteCodeFromUrl();
       const joinedTrips = getJoinedTrips();
       const savedTripId = localStorage.getItem('tripnotes_last_trip_doc_id');
+
+      // 若網址帶有 4 碼邀請參數 (?code=1234)，優先處理自動帶入與直接進入行程
+      if (urlInviteCode) {
+          loadDataFromLocal();
+          migrateOldData();
+          updateUserIdUI();
+          renderAll();
+          openWelcomeGate(urlInviteCode);
+          if (currentUserId) {
+              // 若本裝置已有儲存姓名，免手動操作，直接自動驗證進入該行程！
+              submitJoinByCode();
+          } else {
+              const errEl = document.getElementById('gateErrorMsg');
+              if (errEl) {
+                  errEl.style.color = '#09345E';
+                  errEl.textContent = `✓ 已自動帶入旅行編號 ${urlInviteCode}，請輸入上方姓名即可自動進入！`;
+              }
+              setTimeout(() => {
+                  const nameInp = document.getElementById('welcomeNameInput');
+                  if (nameInp) nameInp.focus();
+              }, 80);
+          }
+          return;
+      }
 
       // 已進入過的裝置重複開啟免重輸 4 碼編號，直接進入上次行程
       if (currentUserId && savedTripId && joinedTrips.some(t => t.docId === savedTripId)) {
@@ -1215,10 +1364,45 @@
       closeModal('editNameModal');
   }
 
+  // 解析網址中的 4 碼旅行編號（支援 ?code=1234、?c=1234 或 #1234），解析後自動淨化網址列避免重新整理重複觸發
+  function extractInviteCodeFromUrl() {
+      try {
+          const params = new URLSearchParams(window.location.search);
+          let raw = params.get('code') || params.get('room') || params.get('c') || '';
+          if (!raw && window.location.hash) {
+              raw = window.location.hash.replace(/^#/, '').replace(/^code=/i, '');
+          }
+          const digits = String(raw || '').replace(/[^0-9]/g, '').slice(0, 4);
+          if (/^[0-9]{4}$/.test(digits)) {
+              if (window.history && window.history.replaceState) {
+                  const cleanUrl = window.location.origin + window.location.pathname;
+                  window.history.replaceState({}, document.title, cleanUrl);
+              }
+              return digits;
+          }
+      } catch (e) {}
+      return '';
+  }
+
+  // 產生標準、不會導致 GitHub Pages 404 的專屬邀請網址
+  function buildInviteShareUrl(code) {
+      const cleanCode = String(code || '').trim();
+      let basePath = window.location.origin + window.location.pathname;
+      // 確保非 .html 結尾的目錄路徑補上斜線 '/'，防止 GitHub Pages 相對路徑跳轉 404
+      if (!basePath.endsWith('/') && !/\.html?$/i.test(basePath)) {
+          basePath += '/';
+      }
+      return `${basePath}?code=${encodeURIComponent(cleanCode)}`;
+  }
+
   // 開啟與關閉首頁（只有到首頁才能更換房間，右上角有 ✕ 可關閉返回目前行程）
-  function openWelcomeGate() {
+  function openWelcomeGate(prefillCode) {
       document.getElementById('welcomeNameInput').value = currentUserId || '';
       clearRoomCodeInputs();
+      if (prefillCode && /^[0-9]{4}$/.test(String(prefillCode))) {
+          lastAutoVerifiedKey = '';
+          fillCodeDigitsFromString(String(prefillCode), true);
+      }
       document.getElementById('gateErrorMsg').textContent = '';
       document.getElementById('newTripStartInput').value = formatDate(new Date());
       document.getElementById('newTripDaysInput').value = 5;
@@ -1325,16 +1509,19 @@
           return;
       }
 
+      if (isVerifyingRoomCode) return;
+      isVerifyingRoomCode = true;
       errEl.style.color = '#09345E';
       errEl.textContent = '正在驗證旅行編號...';
 
       db.collection("trips").get().then((snapshot) => {
+          isVerifyingRoomCode = false;
           let matchedDocId = null;
           let matchedData = null;
 
           snapshot.forEach(doc => {
               const id = doc.id;
-              if (id.startsWith('TRIPNOTES-PERSONAL-') || id.startsWith('TRIPNOTES-TEMPLATE-')) return;
+              if (id.startsWith('TRIPNOTES-PERSONAL-') || id.startsWith('TRIPNOTES-TEMPLATE-') || id === 'TRIPNOTES-ADMIN-STATS') return;
               const d = doc.data() || {};
               if (d.deleted) return;
               if (String(d.roomCode || '').trim() === code) {
@@ -1376,6 +1563,8 @@
           initFirebase();
           document.getElementById('welcomeGate').classList.remove('show');
       }).catch((err) => {
+          isVerifyingRoomCode = false;
+          lastAutoVerifiedKey = '';
           console.error("Verify code error:", err);
           errEl.style.color = '#DC2626';
           errEl.textContent = '連線驗證失敗，請檢查網路狀態後再試一次';
@@ -1427,11 +1616,21 @@
           updateUserIdUI();
           initPersonalFirebase();
 
+          const initTs = Date.now();
+          const initUser = currentUserId || '旅伴';
           appData = {
               tripName: newName,
               roomCode: newCode,
               startDate: newStart,
               days: newDays,
+              updatedAt: initTs,
+              updatedBy: initUser,
+              itineraryUpdatedAt: initTs,
+              itineraryUpdatedBy: initUser,
+              wishlistUpdatedAt: 0,
+              wishlistUpdatedBy: '',
+              itineraryLock: null,
+              wishlistLock: null,
               itinerary: [],
               wishCats: [],
               wishlist: [],
@@ -1466,26 +1665,52 @@
       });
   }
 
-  // 4. 點擊「分享行程」左邊的「邀請」按鈕：一鍵複製此行程的 4 位數旅行編號
+  // 4. 點擊「分享行程」左邊的「邀請」按鈕：一鍵複製帶有 ?code=4碼 的專屬邀請連結（純網址不夾雜文字，避免 LINE 點開 404）
   function copyInviteRoomCode() {
       if (!appData.roomCode) {
           appData.roomCode = generateRandom4DigitCode();
       }
       docRef.set(appData).catch(err => console.error("Ensure roomCode synced error:", err));
 
-      const code = String(appData.roomCode);
+      const shareUrl = buildInviteShareUrl(appData.roomCode);
       const btn = document.getElementById('inviteCodeActionBtn');
       const showCopiedFeedback = () => {
           if (!btn) return;
-          btn.textContent = '已複製';
+          btn.textContent = '✓ 已複製連結';
           setTimeout(() => {
               btn.textContent = '邀請';
           }, 1500);
       };
 
-      fallbackCopyText(code);
+      fallbackCopyText(shareUrl);
       if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(code).then(showCopiedFeedback).catch(() => {
+          navigator.clipboard.writeText(shareUrl).then(showCopiedFeedback).catch(() => {
+              showCopiedFeedback();
+          });
+      } else {
+          showCopiedFeedback();
+      }
+  }
+
+  function copySettingInviteLink() {
+      if (!appData.roomCode) {
+          appData.roomCode = generateRandom4DigitCode();
+      }
+      docRef.set(appData).catch(err => console.error("Ensure roomCode synced error:", err));
+
+      const shareUrl = buildInviteShareUrl(appData.roomCode);
+      const btn = document.getElementById('copyRoomLinkBtn');
+      const showCopiedFeedback = () => {
+          if (!btn) return;
+          btn.textContent = '✓ 已複製';
+          setTimeout(() => {
+              btn.textContent = '複製連結';
+          }, 1500);
+      };
+
+      fallbackCopyText(shareUrl);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(showCopiedFeedback).catch(() => {
               showCopiedFeedback();
           });
       } else {
@@ -1540,6 +1765,10 @@
       if (tripUnsubscribe) {
           tripUnsubscribe();
           tripUnsubscribe = null;
+      }
+      if (personalUnsubscribe) {
+          personalUnsubscribe();
+          personalUnsubscribe = null;
       }
 
       removeJoinedTrip(targetDocId);
@@ -1641,9 +1870,15 @@
       if (!currentUserId) return;
 
       const personalDocRef = getPersonalDocRef(currentUserId);
+      let isFirstPersonalSnap = true;
       personalUnsubscribe = personalDocRef.onSnapshot((doc) => {
           if (doc.exists) {
-              const data = doc.data();
+              isFirstPersonalSnap = false;
+              const data = doc.data() || {};
+              if (data.kicked) {
+                  handleUserKickedByAdmin();
+                  return;
+              }
               const serverPacking = data.packing || [];
               const serverInfos = data.privateInfos || [];
               const changedPack = JSON.stringify(localPacking) !== JSON.stringify(serverPacking);
@@ -1656,13 +1891,17 @@
                   renderPacking();
                   renderInfo();
               }
-          } else {
-              personalDocRef.set({
-                  userId: currentUserId,
-                  packing: localPacking,
-                  privateInfos: localPrivateInfos,
-                  updatedAt: Date.now()
-              }).catch(err => console.error("Personal Firebase Init Error:", err));
+          } else if (isFirstPersonalSnap) {
+              isFirstPersonalSnap = false;
+              // 僅在第一次連線且目標行程有效時才建立個人雲端檔，避免後台清理殘留檔時被自動復活
+              if (currentTripDocId && !document.getElementById('welcomeGate').classList.contains('show')) {
+                  personalDocRef.set({
+                      userId: currentUserId,
+                      packing: localPacking,
+                      privateInfos: localPrivateInfos,
+                      updatedAt: Date.now()
+                  }).catch(err => console.error("Personal Firebase Init Error:", err));
+              }
           }
       }, (error) => {
           console.error("Personal Firebase Listener Error:", error);
@@ -1674,7 +1913,171 @@
       badgeText.textContent = currentUserId ? currentUserId : '請輸入姓名';
   }
 
-  function broadcastData() {
+  // 優化版零額外讀取（0-Read）流量統計：直接以單次 merge 寫入更新計數，相容管理後台且最省免費額度
+  function recordDailyUsage(rCount, wCount) {
+      const today = formatDate(new Date());
+      const payload = {
+          date: today,
+          updatedAt: Date.now()
+      };
+      if (rCount > 0) payload.reads = firebase.firestore.FieldValue.increment(rCount);
+      if (wCount > 0) payload.writes = firebase.firestore.FieldValue.increment(wCount);
+      db.collection("trips").doc("TRIPNOTES-ADMIN-STATS").set(payload, { merge: true }).catch(() => {});
+  }
+
+  const EDIT_LOCK_TIMEOUT_MS = 45000; // 45 秒無動作自動解鎖（Timeout / Release）
+  let localLockTimers = { itinerary: null, wishlist: null };
+
+  // 檢查指定區塊（'itinerary' 或 'wishlist'）是否正被其他旅伴鎖定中
+  function getActiveOtherUserLock(scope) {
+      const lockObj = (scope === 'wishlist') ? appData.wishlistLock : appData.itineraryLock;
+      if (!lockObj || !lockObj.lockedBy || !lockObj.lockedAt) return null;
+      const now = Date.now();
+      // 超過 45 秒自動視為過期解鎖
+      if (now - Number(lockObj.lockedAt) > EDIT_LOCK_TIMEOUT_MS) return null;
+      const myName = (currentUserId || '').trim().toLowerCase();
+      const holderName = String(lockObj.lockedBy || '').trim().toLowerCase();
+      if (myName && holderName === myName) return null;
+      return lockObj;
+  }
+
+  // 攔截並跳出「誰正在編輯此行程／口袋名單，請稍後」提示視窗
+  function checkAndBlockIfLocked(scope) {
+      const activeLock = getActiveOtherUserLock(scope);
+      if (!activeLock) return false;
+      const sectionLabel = (scope === 'wishlist') ? '口袋名單' : '每日行程表';
+      const actionDesc = activeLock.action || '編輯';
+      const alertEl = document.getElementById('lockAlertText');
+      if (alertEl) {
+          alertEl.innerHTML = `<strong style="color:var(--primary);">${escapeHtml(activeLock.lockedBy)}</strong> 正在${escapeHtml(actionDesc)}此${sectionLabel}，請稍候再試！`;
+      }
+      document.getElementById('lockAlertModal').classList.add('show');
+      return true;
+  }
+
+  // 進入編輯鎖定（寫入雲端，並啟動本機自動解鎖計時器）
+  function acquireSectionLock(scope, actionLabel) {
+      if (checkAndBlockIfLocked(scope)) return false;
+      const lockField = (scope === 'wishlist') ? 'wishlistLock' : 'itineraryLock';
+      const lockData = {
+          lockedBy: currentUserId || '旅伴',
+          lockedAt: Date.now(),
+          action: actionLabel || '編輯'
+      };
+      appData[lockField] = lockData;
+      updateLastUpdatedUI();
+      docRef.update({ [lockField]: lockData }).catch(() => {
+          docRef.set(appData).catch(() => {});
+      });
+
+      if (localLockTimers[scope]) clearTimeout(localLockTimers[scope]);
+      localLockTimers[scope] = setTimeout(() => {
+          releaseSectionLock(scope);
+      }, EDIT_LOCK_TIMEOUT_MS);
+      return true;
+  }
+
+  // 釋放編輯鎖定（完成儲存、取消視窗、結束拖曳或逾時自動釋放）
+  function releaseSectionLock(scope, skipCloudWrite) {
+      if (localLockTimers[scope]) {
+          clearTimeout(localLockTimers[scope]);
+          localLockTimers[scope] = null;
+      }
+      const lockField = (scope === 'wishlist') ? 'wishlistLock' : 'itineraryLock';
+      const currentLock = appData[lockField];
+      const myName = (currentUserId || '').trim().toLowerCase();
+      if (currentLock && currentLock.lockedBy && String(currentLock.lockedBy).trim().toLowerCase() === myName) {
+          appData[lockField] = null;
+          updateLastUpdatedUI();
+          if (!skipCloudWrite) {
+              docRef.update({ [lockField]: null }).catch(() => {});
+          }
+      }
+  }
+
+  function formatLastUpdatedText(ts, user, emptyLabel) {
+      if (!ts || isNaN(ts)) return emptyLabel || '尚無更新紀錄';
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return emptyLabel || '尚無更新紀錄';
+      const now = Date.now();
+      const diffSec = Math.max(0, Math.floor((now - d.getTime()) / 1000));
+      const pad = n => String(n).padStart(2, '0');
+      const timeClock = `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      let rel = '';
+      if (diffSec < 45) rel = '剛剛';
+      else if (diffSec < 3600) rel = `${Math.floor(diffSec / 60)} 分鐘前`;
+      else if (diffSec < 86400) rel = `${Math.floor(diffSec / 3600)} 小時前`;
+      const who = (user || '').trim() ? `${user.trim()}・` : '';
+      return `最後更新：${who}${rel ? rel + ' (' + timeClock + ')' : timeClock}`;
+  }
+
+  // 分別計算與顯示「行程表」與「口袋名單」的鎖定狀態與最後更新時間
+  function updateLastUpdatedUI() {
+      // 1. 每日行程表狀態
+      const itinEl = document.getElementById('lastUpdatedDisplay');
+      const itinLock = getActiveOtherUserLock('itinerary');
+      const itinTs = appData.itineraryUpdatedAt || appData.updatedAt || 0;
+      const itinUser = appData.itineraryUpdatedBy || appData.updatedBy || '';
+      const itinTxt = formatLastUpdatedText(itinTs, itinUser, '尚無更新紀錄');
+      if (itinEl) {
+          if (itinLock) {
+              itinEl.classList.add('editing-active');
+              itinEl.textContent = `${itinLock.lockedBy} 正在${itinLock.action || '編輯'}此行程，請稍候...`;
+          } else {
+              itinEl.classList.remove('editing-active');
+              itinEl.textContent = itinTxt;
+          }
+      }
+
+      // 2. 口袋名單狀態（獨立計算，與行程表分開）
+      const wishEl = document.getElementById('wishlistLastUpdatedDisplay');
+      const wishLock = getActiveOtherUserLock('wishlist');
+      const wishTs = appData.wishlistUpdatedAt || 0;
+      const wishUser = appData.wishlistUpdatedBy || '';
+      const wishTxt = formatLastUpdatedText(wishTs, wishUser, '尚無更新紀錄');
+      if (wishEl) {
+          if (wishLock) {
+              wishEl.classList.add('editing-active');
+              wishEl.textContent = `${wishLock.lockedBy} 正在${wishLock.action || '編輯'}口袋名單，請稍候...`;
+          } else {
+              wishEl.classList.remove('editing-active');
+              wishEl.textContent = wishTxt;
+          }
+      }
+
+      // 3. 旅遊計畫設定視窗底部顯示
+      const settingEl = document.getElementById('settingLastUpdatedDisplay');
+      if (settingEl) settingEl.textContent = itinTxt;
+  }
+
+  function updateNetworkStatusUI() {
+      const badge = document.getElementById('offlineBadge');
+      if (!badge) return;
+      if (navigator.onLine === false) {
+          badge.classList.add('show');
+      } else {
+          badge.classList.remove('show');
+      }
+  }
+
+  // scope: 'itinerary' | 'wishlist' | 'other'（行程表與口袋名單各自獨立計算最後更新時間並自動解鎖）
+  function broadcastData(scope) {
+      const now = Date.now();
+      const editor = currentUserId || '旅伴';
+      appData.updatedAt = now;
+      appData.updatedBy = editor;
+
+      if (scope === 'wishlist') {
+          appData.wishlistUpdatedAt = now;
+          appData.wishlistUpdatedBy = editor;
+          releaseSectionLock('wishlist', true);
+      } else if (scope === 'itinerary' || !scope) {
+          appData.itineraryUpdatedAt = now;
+          appData.itineraryUpdatedBy = editor;
+          releaseSectionLock('itinerary', true);
+      }
+
+      updateLastUpdatedUI();
       saveDataLocally();
       saveJoinedTrip({
           docId: currentTripDocId,
@@ -1684,12 +2087,15 @@
           days: appData.days
       });
       docRef.set(appData).catch(err => console.error("Firebase Sync Error:", err));
+      recordDailyUsage(0, 1);
   }
 
   function renderAll() {
       document.getElementById('tripTitleDisplay').textContent = appData.tripName || 'Trip GO';
       const totalDaysEl = document.getElementById('totalDaysDisplay');
       if (totalDaysEl) totalDaysEl.textContent = `共 ${appData.days || 1} 天`;
+      updateLastUpdatedUI();
+      updateNetworkStatusUI();
       const settingCodeEl = document.getElementById('settingRoomCodeDisplay');
       if (settingCodeEl) {
           settingCodeEl.textContent = appData.roomCode || '----';
@@ -1775,12 +2181,27 @@
       sortableInst = Sortable.create(container, {
           handle: '.drag-handle',
           animation: 150,
+          onChoose: function (evt) {
+              if (checkAndBlockIfLocked('itinerary')) {
+                  renderItinerary();
+                  return;
+              }
+              acquireSectionLock('itinerary', '拖曳排序');
+          },
           onEnd: function (evt) {
+              if (checkAndBlockIfLocked('itinerary')) {
+                  renderItinerary();
+                  return;
+              }
+              if (evt.oldIndex === evt.newIndex) {
+                  releaseSectionLock('itinerary');
+                  return;
+              }
               const currentDayItems = appData.itinerary.filter(i => i.dayIdx === activeDayIndex);
               const movedItem = currentDayItems.splice(evt.oldIndex, 1)[0];
               currentDayItems.splice(evt.newIndex, 0, movedItem);
               appData.itinerary = appData.itinerary.filter(i => i.dayIdx !== activeDayIndex).concat(currentDayItems);
-              broadcastData();
+              broadcastData('itinerary');
           }
       });
   }
@@ -1799,6 +2220,11 @@
 
   // 1. 口袋名單渲染（右側只留純數學符號感箭頭，點擊箭頭收合/展開，點擊大標題其餘處編輯）
   function renderWishlist() {
+      const catCount = (appData.wishCats || []).length;
+      const itemCount = (appData.wishlist || []).length;
+      const countEl = document.getElementById('wishlistTotalCountDisplay');
+      if (countEl) countEl.textContent = `共 ${catCount} 個分類・${itemCount} 個地點`;
+
       const container = document.getElementById('wishlistContainer');
       container.innerHTML = '';
       
@@ -1908,6 +2334,47 @@
       });
   }
 
+  const EXPORT_CALENDAR_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h.5A3.5 3.5 0 0 1 22 7.5v11a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 18.5v-11A3.5 3.5 0 0 1 5.5 4H6V3a1 1 0 0 1 1-1zm13 8H4v8.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V10zM8.5 13a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zm3.5 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zm3.5 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg>`;
+
+  function generateExportPreviewHtml() {
+      let html = `<div style="font-size:16px; font-weight:800; color:var(--primary); margin-bottom:6px;">【${escapeHtml(appData.tripName || 'Trip GO')}】</div>`;
+      let baseDate = new Date(appData.startDate);
+      if (isNaN(baseDate)) baseDate = new Date();
+
+      for (let i = 0; i < appData.days; i++) {
+          const d = new Date(baseDate);
+          d.setDate(d.getDate() + i);
+          const dateStr = `${d.getMonth()+1}/${d.getDate()}`;
+          html += `<div class="export-sec-hdr">${EXPORT_CALENDAR_SVG}<span>${toChineseDayLabel(i+1)} ${dateStr}</span></div>`;
+          const dayItems = appData.itinerary.filter(item => item.dayIdx === i);
+          if (dayItems.length === 0) {
+              html += `<div style="padding-left:12px; color:var(--text-sub); font-size:13px;">（尚無安排行程）</div>`;
+          } else {
+              dayItems.forEach((item, idx) => {
+                  let detailHtml = `<strong>${idx+1}. ${escapeHtml(item.title)}</strong>`;
+                  if (item.loc) detailHtml += ` <span style="color:var(--text-sub);">｜ ${escapeHtml(item.loc)}</span>`;
+                  if (item.note) detailHtml += ` <span style="color:var(--text-sub);">（備註：${escapeHtml(item.note)}）</span>`;
+                  html += `<div class="export-item-row" style="padding-left:12px;"><div>${detailHtml}</div></div>`;
+              });
+          }
+      }
+
+      if (appData.wishCats && appData.wishCats.length > 0) {
+          html += `<div class="export-sec-hdr" style="margin-top:16px;"><span>【口袋名單】</span></div>`;
+          appData.wishCats.forEach(cat => {
+              html += `<div style="font-weight:800; color:var(--primary); margin:6px 0 3px 4px;">▸ ${escapeHtml(cat.title)}</div>`;
+              const catItems = appData.wishlist.filter(w => w.catId === cat.id);
+              catItems.forEach(w => {
+                  let wHtml = `<span style="font-weight:700;">- ${escapeHtml(w.title)}</span>`;
+                  if (w.loc) wHtml += ` <span style="color:var(--text-sub);">｜ ${escapeHtml(w.loc)}</span>`;
+                  if (w.note) wHtml += ` <span style="color:var(--text-sub);">（${escapeHtml(w.note)}）</span>`;
+                  html += `<div style="padding:2px 0 2px 16px; font-size:13.5px;">${wHtml}</div>`;
+              });
+          });
+      }
+      return html;
+  }
+
   function generateExportText() {
       let lines = [];
       lines.push(`【${appData.tripName || 'Trip GO'}】`);
@@ -1924,9 +2391,8 @@
               lines.push(`  （尚無安排行程）`);
           } else {
               dayItems.forEach((item, idx) => {
-                  const catLabel = TYPE_KEY_TO_LABEL[normalizeItemTypeKey(item.icon)] || '[景點]';
-                  let line = `  ${idx+1}. ${catLabel} ${item.title}`;
-                  if (item.loc) line += ` ｜ 📍${item.loc}`;
+                  let line = `  ${idx+1}. ${item.title}`;
+                  if (item.loc) line += ` ｜ ${item.loc}`;
                   if (item.note) line += ` （備註：${item.note}）`;
                   lines.push(line);
               });
@@ -1934,13 +2400,13 @@
       }
 
       if (appData.wishCats && appData.wishCats.length > 0) {
-          lines.push(`\n🔖 【口袋名單】`);
+          lines.push(`\n【口袋名單】`);
           appData.wishCats.forEach(cat => {
               lines.push(`▸ ${cat.title}`);
               const catItems = appData.wishlist.filter(w => w.catId === cat.id);
               catItems.forEach(w => {
                   let wLine = `  - ${w.title}`;
-                  if (w.loc) wLine += ` ｜ 📍${w.loc}`;
+                  if (w.loc) wLine += ` ｜ ${w.loc}`;
                   if (w.note) wLine += ` （${w.note}）`;
                   lines.push(wLine);
               });
@@ -1952,6 +2418,8 @@
 
   function openExportModal() {
       document.getElementById('exportTextarea').value = generateExportText();
+      const previewEl = document.getElementById('exportPreviewBox');
+      if (previewEl) previewEl.innerHTML = generateExportPreviewHtml();
       document.getElementById('copyExportBtn').textContent = '一鍵複製內容';
       document.getElementById('exportModal').classList.add('show');
   }
@@ -2002,6 +2470,7 @@
   }
 
   function openAddItemModal() {
+      if (!acquireSectionLock('itinerary', '新增行程')) return;
       editingItemId = null;
       document.getElementById('itemModalTitle').textContent = '新增行程';
       document.getElementById('itemSubmitBtn').textContent = '儲存行程';
@@ -2015,8 +2484,9 @@
   }
 
   function openEditItemModal(id) {
+      if (!acquireSectionLock('itinerary', '編輯行程')) return;
       const item = appData.itinerary.find(x => x.id === id);
-      if (!item) return;
+      if (!item) { releaseSectionLock('itinerary'); return; }
       editingItemId = id;
       document.getElementById('itemModalTitle').textContent = '編輯行程';
       document.getElementById('itemSubmitBtn').textContent = '更新行程';
@@ -2041,6 +2511,7 @@
   }
 
   function submitItem() {
+      if (checkAndBlockIfLocked('itinerary')) return;
       const title = document.getElementById('itemTitle').value.trim();
       if(!title) return;
       const note = document.getElementById('itemNote').value.trim();
@@ -2066,12 +2537,13 @@
       }
       
       editingItemId = null;
-      closeModal('itemModal');
+      closeModal('itemModal', true);
       renderItinerary();
-      broadcastData();
+      broadcastData('itinerary');
   }
 
   function openAddWishCatModal() {
+      if (!acquireSectionLock('wishlist', '新增分類')) return;
       editingWishCatId = null;
       document.getElementById('wishCatModalTitle').textContent = '新增分類大標題';
       document.getElementById('wishCatDeleteBtn').style.display = 'none';
@@ -2080,8 +2552,9 @@
   }
 
   function openEditWishCatModal(catId) {
+      if (!acquireSectionLock('wishlist', '編輯分類')) return;
       const cat = appData.wishCats.find(c => c.id === catId);
-      if (!cat) return;
+      if (!cat) { releaseSectionLock('wishlist'); return; }
       editingWishCatId = catId;
       document.getElementById('wishCatModalTitle').textContent = '編輯分類大標題';
       document.getElementById('wishCatDeleteBtn').style.display = 'block';
@@ -2093,11 +2566,12 @@
       if (!editingWishCatId) return;
       const targetId = editingWishCatId;
       editingWishCatId = null;
-      closeModal('wishCatModal');
+      closeModal('wishCatModal', true);
       deleteWishCat(targetId);
   }
 
   function submitWishCat() {
+      if (checkAndBlockIfLocked('wishlist')) return;
       const title = document.getElementById('wishCatTitle').value.trim();
       if(!title) return;
       if (editingWishCatId) {
@@ -2110,12 +2584,13 @@
           });
       }
       editingWishCatId = null;
-      closeModal('wishCatModal');
+      closeModal('wishCatModal', true);
       renderWishlist();
-      broadcastData();
+      broadcastData('wishlist');
   }
 
   function openAddWishItemModal(catId) {
+      if (!acquireSectionLock('wishlist', '新增口袋地點')) return;
       editingWishItemId = null;
       targetWishCatId = catId;
       document.getElementById('wishItemModalTitle').textContent = '收藏新地點';
@@ -2128,8 +2603,9 @@
   }
 
   function openEditWishItemModal(id) {
+      if (!acquireSectionLock('wishlist', '編輯口袋地點')) return;
       const item = appData.wishlist.find(w => w.id === id);
-      if (!item) return;
+      if (!item) { releaseSectionLock('wishlist'); return; }
       editingWishItemId = id;
       targetWishCatId = item.catId;
       document.getElementById('wishItemModalTitle').textContent = '編輯口袋地點';
@@ -2145,10 +2621,11 @@
       if (!editingWishItemId) return;
       deleteWishlist(editingWishItemId);
       editingWishItemId = null;
-      closeModal('wishItemModal');
+      closeModal('wishItemModal', true);
   }
 
   function submitWishItem() {
+      if (checkAndBlockIfLocked('wishlist')) return;
       const title = document.getElementById('wishItemTitle').value.trim();
       if(!title) return;
       const note = document.getElementById('wishItemNote').value.trim();
@@ -2173,37 +2650,22 @@
       }
       
       editingWishItemId = null;
-      closeModal('wishItemModal');
+      closeModal('wishItemModal', true);
       renderWishlist();
-      broadcastData();
+      broadcastData('wishlist');
   }
 
-  const DEFAULT_PACKING_ITEMS = [
-      '護照',
-      '錢包（外幣現金、信用卡）',
-      '網卡 / eSIM',
-      '手機與充電線',
-      '行動電源',
-      '萬國轉接頭',
-      '個人常備藥品',
-      '換洗衣物與內衣褲',
-      '襪子與睡衣',
-      '盥洗用品與保養品',
-      '隨身面紙與濕紙巾',
-      '摺疊傘'
-  ];
-
-  let userPackingTemplate = [...DEFAULT_PACKING_ITEMS];
+  let userPackingTemplate = [];
   let templateUnsubscribe = null;
 
   function getTemplateStorageKey() {
       const suffix = currentUserId ? ('_' + currentUserId.toLowerCase()) : '';
-      return `tripnotes_packing_template_v1${suffix}`;
+      return `tripnotes_packing_template_v2${suffix}`;
   }
 
   function getTemplateDocRef(uid) {
       const safeId = encodeURIComponent(uid.trim().toLowerCase());
-      return db.collection("trips").doc("TRIPNOTES-TEMPLATE-" + safeId);
+      return db.collection("trips").doc("TRIPNOTES-TEMPLATE-V2-" + safeId);
   }
 
   function loadTemplateFromLocal() {
@@ -2217,7 +2679,7 @@
               }
           } catch (e) {}
       }
-      userPackingTemplate = [...DEFAULT_PACKING_ITEMS];
+      userPackingTemplate = [];
   }
 
   function saveTemplateLocally() {
@@ -2235,6 +2697,33 @@
       }
   }
 
+  function handleUserKickedByAdmin() {
+      if (personalUnsubscribe) { personalUnsubscribe(); personalUnsubscribe = null; }
+      if (templateUnsubscribe) { templateUnsubscribe(); templateUnsubscribe = null; }
+      if (tripUnsubscribe) { tripUnsubscribe(); tripUnsubscribe = null; }
+      const oldUid = currentUserId;
+      currentUserId = '';
+      localStorage.removeItem('tripnotes_current_user_id');
+      localStorage.removeItem('tripnotes_last_trip_doc_id');
+      localStorage.removeItem('tripnotes_joined_trips_v1');
+      if (oldUid) {
+          localStorage.removeItem('tripnotes_packing_template_v2_' + oldUid.toLowerCase());
+      }
+      localPacking = [];
+      localPrivateInfos = [];
+      userPackingTemplate = [];
+      updateUserIdUI();
+      renderPacking();
+      renderInfo();
+      document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show'));
+      openWelcomeGate();
+      const errEl = document.getElementById('gateErrorMsg');
+      if (errEl) {
+          errEl.style.color = '#DC2626';
+          errEl.textContent = '此使用者已被管理員移出，請重新輸入姓名與編號！';
+      }
+  }
+
   function initTemplateFirebase() {
       if (templateUnsubscribe) {
           templateUnsubscribe();
@@ -2244,9 +2733,15 @@
       if (!currentUserId) return;
 
       const tDocRef = getTemplateDocRef(currentUserId);
+      let isFirstTplSnap = true;
       templateUnsubscribe = tDocRef.onSnapshot((doc) => {
           if (doc.exists) {
-              const data = doc.data();
+              isFirstTplSnap = false;
+              const data = doc.data() || {};
+              if (data.kicked) {
+                  handleUserKickedByAdmin();
+                  return;
+              }
               if (Array.isArray(data.templateItems)) {
                   if (JSON.stringify(userPackingTemplate) !== JSON.stringify(data.templateItems)) {
                       userPackingTemplate = data.templateItems;
@@ -2254,7 +2749,8 @@
                       renderTemplateItemsList();
                   }
               }
-          } else {
+          } else if (isFirstTplSnap) {
+              isFirstTplSnap = false;
               tDocRef.set({
                   userId: currentUserId,
                   templateItems: userPackingTemplate,
@@ -2267,6 +2763,10 @@
   }
 
   function applyDefaultPackingTemplate() {
+      if (!userPackingTemplate || userPackingTemplate.length === 0) {
+          openPackingTemplateModal();
+          return;
+      }
       const existingNames = new Set(localPacking.map(p => (p.text || '').trim()));
       const now = Date.now();
       let addedCount = 0;
@@ -2288,7 +2788,7 @@
       }
       const btn = document.getElementById('applyPackingTemplateBtn');
       if (btn) {
-          btn.textContent = addedCount > 0 ? `✓ 已帶入 ${addedCount} 項` : '✓ 清單已齊全';
+          btn.textContent = addedCount > 0 ? `✓ 已帶入 ${addedCount} 項` : '✓ 已全部帶入';
           setTimeout(() => {
               btn.textContent = '帶入常用模板';
           }, 1500);
@@ -2353,12 +2853,6 @@
               btn.textContent = '將目前行李存為模板';
           }, 1500);
       }
-  }
-
-  function resetDefaultPackingTemplate() {
-      userPackingTemplate = [...DEFAULT_PACKING_ITEMS];
-      syncTemplateData();
-      renderTemplateItemsList();
   }
 
   function addPackingItemPrompt() {
@@ -2492,7 +2986,7 @@
               if (selectedInfoVisibility === 'private') {
                   syncPersonalData();
               } else {
-                  broadcastData();
+                  broadcastData('other');
               }
           } else {
               if (editingInfoSource === 'private') {
@@ -2503,7 +2997,7 @@
                   localPrivateInfos.push(updatedItem);
               }
               syncPersonalData();
-              broadcastData();
+              broadcastData('other');
           }
       } else {
           const nowTs = Date.now();
@@ -2520,7 +3014,7 @@
               syncPersonalData();
           } else {
               appData.infos.push(newItem);
-              broadcastData();
+              broadcastData('other');
           }
       }
       
@@ -2530,8 +3024,8 @@
       renderInfo();
   }
 
-  function deleteItinerary(id) { appData.itinerary = appData.itinerary.filter(x => x.id !== id); renderItinerary(); broadcastData(); }
-  function deleteWishlist(id) { appData.wishlist = appData.wishlist.filter(x => x.id !== id); renderWishlist(); broadcastData(); }
+  function deleteItinerary(id) { appData.itinerary = appData.itinerary.filter(x => x.id !== id); renderItinerary(); broadcastData('itinerary'); }
+  function deleteWishlist(id) { appData.wishlist = appData.wishlist.filter(x => x.id !== id); renderWishlist(); broadcastData('wishlist'); }
 
   function deleteWishCat(id) {
       const cat = appData.wishCats.find(x => x.id === id);
@@ -2545,9 +3039,9 @@
       appData.wishCats = appData.wishCats.filter(x => x.id !== pendingDeleteWishCatId);
       appData.wishlist = appData.wishlist.filter(x => x.catId !== pendingDeleteWishCatId);
       pendingDeleteWishCatId = null;
-      closeModal('deleteWishCatModal');
+      closeModal('deleteWishCatModal', true);
       renderWishlist();
-      broadcastData();
+      broadcastData('wishlist');
   }
 
   function deleteInfo(id, source) {
@@ -2558,15 +3052,21 @@
       } else {
           appData.infos = appData.infos.filter(x => x.id !== id);
           renderInfo();
-          broadcastData();
+          broadcastData('other');
       }
   }
 
   function updateTripSettings() {
       appData.tripName = document.getElementById('tripNameInput').value || 'Trip GO';
       appData.startDate = document.getElementById('startDateInput').value;
-      appData.days = parseInt(document.getElementById('daysInput').value) || 1;
-      if (activeDayIndex >= appData.days) activeDayIndex = appData.days - 1;
+      
+      const rawDays = parseInt(document.getElementById('daysInput').value, 10);
+      appData.days = (!isNaN(rawDays) && rawDays > 0) ? rawDays : 1;
+      
+      if (activeDayIndex >= appData.days) {
+          activeDayIndex = Math.max(0, appData.days - 1);
+      }
+      
       renderAll();
       broadcastData();
   }
@@ -2576,6 +3076,7 @@
           tripUnsubscribe();
           tripUnsubscribe = null;
       }
+      recordDailyUsage(1, 0);
       tripUnsubscribe = docRef.onSnapshot((doc) => {
           if (doc.exists) {
               const serverData = doc.data();
@@ -2585,6 +3086,10 @@
                   if (tripUnsubscribe) {
                       tripUnsubscribe();
                       tripUnsubscribe = null;
+                  }
+                  if (personalUnsubscribe) {
+                      personalUnsubscribe();
+                      personalUnsubscribe = null;
                   }
                   removeJoinedTrip(deletedId);
                   document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show'));
@@ -2630,10 +3135,14 @@
       if (gearBtn) gearBtn.classList.add('active');
       document.getElementById('settingModal').classList.add('show');
   }
-  function closeModal(id) {
+  function closeModal(id, skipRelease) {
       if (id === 'settingModal') {
           const gearBtn = document.getElementById('tripSettingGearBtn');
           if (gearBtn) gearBtn.classList.remove('active');
+      }
+      if (!skipRelease) {
+          if (id === 'itemModal') releaseSectionLock('itinerary');
+          if (id === 'wishCatModal' || id === 'wishItemModal' || id === 'deleteWishCatModal') releaseSectionLock('wishlist');
       }
       document.getElementById(id).classList.remove('show');
   }
@@ -2643,11 +3152,15 @@
 
   window.onclick = function(event) {
       if (event.target.classList.contains('modal-overlay')) {
-          event.target.classList.remove('show');
-          const gearBtn = document.getElementById('tripSettingGearBtn');
-          if (gearBtn) gearBtn.classList.remove('active');
+          const modalId = event.target.id;
+          closeModal(modalId);
       }
   };
+
+  window.addEventListener('beforeunload', () => {
+      releaseSectionLock('itinerary');
+      releaseSectionLock('wishlist');
+  });
 
   initApp();
 </script>
