@@ -671,9 +671,13 @@
   
   <div class="list-group" id="itineraryList"></div>
   
-  <div class="list-group">
-    <div class="add-btn" onclick="openAddItemModal()">
+  <div class="list-group" style="display:flex; align-items:stretch;">
+    <div class="add-btn" style="flex:1; justify-content:center;" onclick="openAddItemModal()">
       <span style="font-size:20px;">+</span> 新增行程
+    </div>
+    <div style="width:1px; background:var(--separator); margin:10px 0;"></div>
+    <div class="add-btn" style="flex:1; justify-content:center; color:var(--primary);" onclick="openPickWishlistModal()">
+      <span style="font-size:15px;">＋</span> 從口袋名單加入
     </div>
   </div>
 </div>
@@ -807,6 +811,7 @@
       <div class="type-opt active" data-type="spot" data-icon="spot" onclick="selectType(this)"><img data-item-icon="spot" alt="景點"><span>景點</span></div>
       <div class="type-opt" data-type="food" data-icon="food" onclick="selectType(this)"><img data-item-icon="food" alt="美食"><span>美食</span></div>
       <div class="type-opt" data-type="shop" data-icon="shop" onclick="selectType(this)"><img data-item-icon="shop" alt="購物"><span>購物</span></div>
+      <div class="type-opt" data-type="bar" data-icon="bar" onclick="selectType(this)"><img data-item-icon="bar" alt="酒吧"><span>酒吧</span></div>
       <div class="type-opt" data-type="trans" data-icon="trans" onclick="selectType(this)"><img data-item-icon="trans" alt="交通"><span>交通</span></div>
       <div class="type-opt" data-type="hotel" data-icon="hotel" onclick="selectType(this)"><img data-item-icon="hotel" alt="住宿"><span>住宿</span></div>
     </div>
@@ -815,6 +820,29 @@
     <input type="text" class="input-field" id="itemNote" placeholder="備註">
     <button class="btn-submit" id="itemSubmitBtn" onclick="submitItem()">儲存行程</button>
     <button class="btn-danger" id="itemDeleteBtn" style="margin-top:10px; display:none;" onclick="deleteCurrentItem()">刪除此行程</button>
+  </div>
+</div>
+
+
+<!-- 1-2. 從口袋名單快速加入行程 -->
+<div class="modal-overlay" id="pickWishlistModal">
+  <div class="modal-content" style="max-height:84vh; display:flex; flex-direction:column;">
+    <div class="modal-header">
+      <div class="modal-title">從口袋名單快速加入</div>
+      <div class="modal-close" onclick="closeModal('pickWishlistModal')">完成</div>
+    </div>
+    <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">
+      選擇分類圖示後，點擊下方口袋名單項目即可直接加入至「<strong id="pickWishlistDayLabel" style="color:var(--primary);"></strong>」：
+    </div>
+    <div class="type-selector" id="pickWishTypeSelector">
+      <div class="type-opt active" data-icon="spot" onclick="selectPickWishType(this)"><img data-item-icon="spot" alt="景點"><span>景點</span></div>
+      <div class="type-opt" data-icon="food" onclick="selectPickWishType(this)"><img data-item-icon="food" alt="美食"><span>美食</span></div>
+      <div class="type-opt" data-icon="shop" onclick="selectPickWishType(this)"><img data-item-icon="shop" alt="購物"><span>購物</span></div>
+      <div class="type-opt" data-icon="bar" onclick="selectPickWishType(this)"><img data-item-icon="bar" alt="酒吧"><span>酒吧</span></div>
+      <div class="type-opt" data-icon="trans" onclick="selectPickWishType(this)"><img data-item-icon="trans" alt="交通"><span>交通</span></div>
+      <div class="type-opt" data-icon="hotel" onclick="selectPickWishType(this)"><img data-item-icon="hotel" alt="住宿"><span>住宿</span></div>
+    </div>
+    <div id="pickWishlistBody" style="flex:1; overflow-y:auto; padding-right:2px; max-height:50vh;"></div>
   </div>
 </div>
 
@@ -1023,14 +1051,16 @@
     food: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRvcEJ1biIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjRkZDNjVDIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjRjU5RTBCIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI0Q5NzcwNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYm90QnVuIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjQjQ1MzA5Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJwYXR0eUdyYWQiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzc4MzUwRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiM0NTFBMDMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDwhLS0gUGx1bXAsIGhpZ2gtZG9tZSB0b3AgYnVuIC0tPgogIDxwYXRoIGQ9Ik05IDI3IEM5IDksIDU1IDksIDU1IDI3IEM1NSAyOSwgNTMgMzAsIDUwIDMwIEgxNCBDMTEgMzAsIDkgMjksIDkgMjcgWiIgZmlsbD0idXJsKCN0b3BCdW4pIi8+CiAgPCEtLSBHbG9zcyBoaWdobGlnaHQgb24gdG9wIGJ1biAtLT4KICA8cGF0aCBkPSJNMTYgMTggQzIyIDEyLCAzNiAxMiwgNDQgMTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRTQ5RSIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC42NSIvPgogIDwhLS0gU2VzYW1lIHNlZWRzIC0tPgogIDxlbGxpcHNlIGN4PSIyMyIgY3k9IjE5IiByeD0iMi4yIiByeT0iMS4yIiB0cmFuc2Zvcm09InJvdGF0ZSgtMTUgMjMgMTkpIiBmaWxsPSIjRkZGQkVCIi8+CiAgPGVsbGlwc2UgY3g9IjMyIiBjeT0iMTYiIHJ4PSIyLjIiIHJ5PSIxLjIiIGZpbGw9IiNGRkZCRUIiLz4KICA8ZWxsaXBzZSBjeD0iNDEiIGN5PSIxOSIgcng9IjIuMiIgcnk9IjEuMiIgdHJhbnNmb3JtPSJyb3RhdGUoMTUgNDEgMTkpIiBmaWxsPSIjRkZGQkVCIi8+CiAgPGVsbGlwc2UgY3g9IjI4IiBjeT0iMjMiIHJ4PSIyLjIiIHJ5PSIxLjIiIHRyYW5zZm9ybT0icm90YXRlKDggMjggMjMpIiBmaWxsPSIjRkZGQkVCIi8+CiAgPGVsbGlwc2UgY3g9IjM3IiBjeT0iMjMiIHJ4PSIyLjIiIHJ5PSIxLjIiIHRyYW5zZm9ybT0icm90YXRlKC04IDM3IDIzKSIgZmlsbD0iI0ZGRkJFQiIvPgogIDwhLS0gV2F2eSBmcmVzaCBncmVlbiBsZXR0dWNlIC0tPgogIDxwYXRoIGQ9Ik02IDMxIEMxMCAyNywgMTUgMzUsIDIwIDMxIEMyNSAyNywgMzAgMzUsIDM1IDMxIEM0MCAyNywgNDUgMzUsIDUwIDMxIEM1NCAyOCwgNTcgMzIsIDU4IDMxIEw1NiAzNSBIOCBaIiBmaWxsPSIjMjJDNTVFIi8+CiAgPHBhdGggZD0iTTcgMzEgUTExIDI4IDE1IDMxIFQyMyAzMSBUMzEgMzEgVDM5IDMxIFQ0NyAzMSBUNTcgMzEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE2QTM0QSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gSnVpY3kgcmVkIHRvbWF0byBzbGljZSAtLT4KICA8cmVjdCB4PSIxMSIgeT0iMzMuNSIgd2lkdGg9IjQyIiBoZWlnaHQ9IjUiIHJ4PSIyLjUiIGZpbGw9IiNFRjQ0NDQiLz4KICA8IS0tIFRoaWNrIGp1aWN5IGJlZWYgcGF0dHkgLS0+CiAgPHJlY3QgeD0iNyIgeT0iMzcuNSIgd2lkdGg9IjUwIiBoZWlnaHQ9IjEwLjUiIHJ4PSI1LjIiIGZpbGw9InVybCgjcGF0dHlHcmFkKSIvPgogIDwhLS0gTWVsdGVkIGdvbGRlbiBjaGVlc2UgY29ybmVycyAtLT4KICA8cG9seWdvbiBwb2ludHM9IjEyLDM3LjUgMjcsMzcuNSAyMCw0NSIgZmlsbD0iI0ZBQ0MxNSIvPgogIDxwb2x5Z29uIHBvaW50cz0iMzUsMzcuNSA1MSwzNy41IDQzLDQ1LjUiIGZpbGw9IiNGQUNDMTUiLz4KICA8IS0tIFBsdW1wIGJvdHRvbSBidW4gLS0+CiAgPHBhdGggZD0iTTEwIDQ3LjUgSDU0IEM1NS41IDQ3LjUsIDU2IDQ5LCA1NS41IDUxIEM1NC41IDU1LjUsIDUwIDU4LCA0NCA1OCBIMjAgQzE0IDU4LCA5LjUgNTUuNSwgOC41IDUxIEM4IDQ5LCA4LjUgNDcuNSwgMTAgNDcuNSBaIiBmaWxsPSJ1cmwoI2JvdEJ1bikiLz4KPC9zdmc+",
     trans: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InRyYWluQmciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzAwQjREOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjU1JSIgc3RvcC1jb2xvcj0iIzAwNzdCNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwMzA0NUUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxwYXRoIGQ9Ik0xNiA1NiBMMjIgNDggSDQyIEw0OCA1NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOEU4RTkzIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxyZWN0IHg9IjEzIiB5PSI4IiB3aWR0aD0iMzgiIGhlaWdodD0iNDEiIHJ4PSIxMSIgZmlsbD0idXJsKCN0cmFpbkJnKSIvPgogIDxyZWN0IHg9IjE4IiB5PSIxNCIgd2lkdGg9IjI4IiBoZWlnaHQ9IjE0IiByeD0iNCIgZmlsbD0iI0UwRjdGQSIvPgogIDxyZWN0IHg9IjEzIiB5PSIzMSIgd2lkdGg9IjM4IiBoZWlnaHQ9IjQiIGZpbGw9IiNGRkQ2MEEiLz4KICA8Y2lyY2xlIGN4PSIyMiIgY3k9IjQxIiByPSIzLjUiIGZpbGw9IiNGRkZGRkYiLz4KICA8Y2lyY2xlIGN4PSI0MiIgY3k9IjQxIiByPSIzLjUiIGZpbGw9IiNGRkZGRkYiLz4KPC9zdmc+",
     hotel: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImhvdGVsTWFpbiIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMkMzRTUwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzFBMjUyRiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ29sZEdyYWQiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI0ZGRTA2NiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjUwJSIgc3RvcC1jb2xvcj0iI0Y1OUUwQiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNCNDUzMDkiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Indpbkdsb3ciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI0ZFRjA4QSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDwhLS0gU2luZ2xlIEdyYW5kIEx1eHVyeSBIb3RlbCBCdWlsZGluZyAtLT4KICA8cmVjdCB4PSIxMyIgeT0iMTMiIHdpZHRoPSIzOCIgaGVpZ2h0PSI0MyIgcng9IjMiIGZpbGw9InVybCgjaG90ZWxNYWluKSIgc3Ryb2tlPSJ1cmwoI2dvbGRHcmFkKSIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPCEtLSBMdXh1cnkgQ3Jvd24gLyBSb29mIENvcm5pY2UgLS0+CiAgPHBhdGggZD0iTTEwIDE0IEg1NCBMNTEgOS41IEgxMyBaIiBmaWxsPSJ1cmwoI2dvbGRHcmFkKSIvPgogIDwhLS0gVG9wIDUtU3RhciBFbWJsZW0gLS0+CiAgPHBvbHlnb24gcG9pbnRzPSIzMiwyIDMzLjgsNS44IDM3LjgsNi4zIDM0LjgsOC45IDM1LjYsMTIuOCAzMiwxMC44IDI4LjQsMTIuOCAyOS4yLDguOSAyNi4yLDYuMyAzMC4yLDUuOCIgZmlsbD0iI0ZGRDYwQSIvPgogIDxjaXJjbGUgY3g9IjIxIiBjeT0iNy4yIiByPSIxLjciIGZpbGw9IiNGRkQ2MEEiLz4KICA8Y2lyY2xlIGN4PSI0MyIgY3k9IjcuMiIgcj0iMS43IiBmaWxsPSIjRkZENjBBIi8+CiAgPCEtLSBHbG93aW5nIEx1eHVyeSBXaW5kb3dzIEdyaWQgKDN4MykgLS0+CiAgPCEtLSBSb3cgMSAtLT4KICA8cmVjdCB4PSIxOCIgeT0iMTgiIHdpZHRoPSI2IiBoZWlnaHQ9IjUuNSIgcng9IjEiIGZpbGw9InVybCgjd2luR2xvdykiLz4KICA8cmVjdCB4PSIyOSIgeT0iMTgiIHdpZHRoPSI2IiBoZWlnaHQ9IjUuNSIgcng9IjEiIGZpbGw9InVybCgjd2luR2xvdykiLz4KICA8cmVjdCB4PSI0MCIgeT0iMTgiIHdpZHRoPSI2IiBoZWlnaHQ9IjUuNSIgcng9IjEiIGZpbGw9InVybCgjd2luR2xvdykiLz4KICA8IS0tIFJvdyAyIC0tPgogIDxyZWN0IHg9IjE4IiB5PSIyNi41IiB3aWR0aD0iNiIgaGVpZ2h0PSI1LjUiIHJ4PSIxIiBmaWxsPSJ1cmwoI3dpbkdsb3cpIi8+CiAgPHJlY3QgeD0iMjkiIHk9IjI2LjUiIHdpZHRoPSI2IiBoZWlnaHQ9IjUuNSIgcng9IjEiIGZpbGw9InVybCgjd2luR2xvdykiLz4KICA8cmVjdCB4PSI0MCIgeT0iMjYuNSIgd2lkdGg9IjYiIGhlaWdodD0iNS41IiByeD0iMSIgZmlsbD0idXJsKCN3aW5HbG93KSIvPgogIDwhLS0gUm93IDMgLS0+CiAgPHJlY3QgeD0iMTgiIHk9IjM1IiB3aWR0aD0iNiIgaGVpZ2h0PSI1LjUiIHJ4PSIxIiBmaWxsPSJ1cmwoI3dpbkdsb3cpIi8+CiAgPHJlY3QgeD0iMjkiIHk9IjM1IiB3aWR0aD0iNiIgaGVpZ2h0PSI1LjUiIHJ4PSIxIiBmaWxsPSJ1cmwoI3dpbkdsb3cpIi8+CiAgPHJlY3QgeD0iNDAiIHk9IjM1IiB3aWR0aD0iNiIgaGVpZ2h0PSI1LjUiIHJ4PSIxIiBmaWxsPSJ1cmwoI3dpbkdsb3cpIi8+CiAgPCEtLSBHcmFuZCBFbnRyYW5jZSBDYW5vcHkgJiBSZXZvbHZpbmcgRG9vciAtLT4KICA8cmVjdCB4PSIyMCIgeT0iNDMuNSIgd2lkdGg9IjI0IiBoZWlnaHQ9IjMiIHJ4PSIxLjIiIGZpbGw9InVybCgjZ29sZEdyYWQpIi8+CiAgPHBhdGggZD0iTTI0IDU2IFY0Ni41IEg0MCBWNTYgWiIgZmlsbD0iI0ZFRjA4QSIvPgogIDxsaW5lIHgxPSIzMiIgeTE9IjQ2LjUiIHgyPSIzMiIgeTI9IjU2IiBzdHJva2U9IiNCNDUzMDkiIHN0cm9rZS13aWR0aD0iMiIvPgogIDwhLS0gUmVkIENhcnBldCAmIEdvbGQgQmFzZSAtLT4KICA8cmVjdCB4PSI5IiB5PSI1NS41IiB3aWR0aD0iNDYiIGhlaWdodD0iMy41IiByeD0iMS43IiBmaWxsPSJ1cmwoI2dvbGRHcmFkKSIvPgogIDxwYXRoIGQ9Ik0yNiA1NS41IEgzOCBMNDAgNjAgSDI0IFoiIGZpbGw9IiNFRjQ0NDQiLz4KPC9zdmc+",
-    shop: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJhZ0JnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRjM3NUYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjQkY1QUYyIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBkPSJNMjIgMjIgVjE1IEMyMiA5LjUgMjYuNSA2IDMyIDYgQzM3LjUgNiA0MiA5LjUgNDIgMTUgVjIyIiBmaWxsPSJub25lIiBzdHJva2U9IiM4RThFOTMiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTIgMjAgSDUyIEw1NSA1NCBDNTUgNTYuNSA1MyA1OCA1MC41IDU4IEgxMy41IEMxMSA1OCA5IDU2LjUgOSA1NCBaIiBmaWxsPSJ1cmwoI2JhZ0JnKSIvPgogIDxjaXJjbGUgY3g9IjIyIiBjeT0iMjYiIHI9IjIuNSIgZmlsbD0iI0ZGRkZGRiIvPgogIDxjaXJjbGUgY3g9IjQyIiBjeT0iMjYiIHI9IjIuNSIgZmlsbD0iI0ZGRkZGRiIvPgogIDxwb2x5Z29uIHBvaW50cz0iMzIsMzEgMzQuNSwzNi41IDQwLjUsMzcuMiAzNiw0MS4yIDM3LjIsNDcgMzIsNDQgMjYuOCw0NyAyOCw0MS4yIDIzLjUsMzcuMiAyOS41LDM2LjUiIGZpbGw9IiNGRkQ2MEEiLz4KPC9zdmc+"
+    shop: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJhZ0JnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRjM3NUYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjQkY1QUYyIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBkPSJNMjIgMjIgVjE1IEMyMiA5LjUgMjYuNSA2IDMyIDYgQzM3LjUgNiA0MiA5LjUgNDIgMTUgVjIyIiBmaWxsPSJub25lIiBzdHJva2U9IiM4RThFOTMiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTIgMjAgSDUyIEw1NSA1NCBDNTUgNTYuNSA1MyA1OCA1MC41IDU4IEgxMy41IEMxMSA1OCA5IDU2LjUgOSA1NCBaIiBmaWxsPSJ1cmwoI2JhZ0JnKSIvPgogIDxjaXJjbGUgY3g9IjIyIiBjeT0iMjYiIHI9IjIuNSIgZmlsbD0iI0ZGRkZGRiIvPgogIDxjaXJjbGUgY3g9IjQyIiBjeT0iMjYiIHI9IjIuNSIgZmlsbD0iI0ZGRkZGRiIvPgogIDxwb2x5Z29uIHBvaW50cz0iMzIsMzEgMzQuNSwzNi41IDQwLjUsMzcuMiAzNiw0MS4yIDM3LjIsNDcgMzIsNDQgMjYuOCw0NyAyOCw0MS4yIDIzLjUsMzcuMiAyOS41LDM2LjUiIGZpbGw9IiNGRkQ2MEEiLz4KPC9zdmc+",
+    bar: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJhckRyaW5rIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGRjVFN0UiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1NSUiIHN0b3AtY29sb3I9IiNEOTQ2RUYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjN0MzQUVEIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiYXJHbGFzcyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjRTJFOEYwIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzk0QTNCOCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmFyQ2l0cnVzIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGREUwNDciLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjRjU5RTBCIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8IS0tIENpdHJ1cyBzbGljZSBvbiByaW0gLS0+CiAgPGNpcmNsZSBjeD0iNDgiIGN5PSIxNyIgcj0iNy41IiBmaWxsPSJ1cmwoI2JhckNpdHJ1cykiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8Y2lyY2xlIGN4PSI0OCIgY3k9IjE3IiByPSI0LjUiIGZpbGw9IiNGRUYwOEEiLz4KICA8IS0tIENvY2t0YWlsIGdsYXNzIGJvd2wgLS0+CiAgPHBhdGggZD0iTTEyIDE2IEg1MiBMMzQuNSAzNi41IFY1MiBINDMgQTIuMiAyLjIgMCAwIDEgNDMgNTYuNCBIMjEgQTIuMiAyLjIgMCAwIDEgMjEgNTIgSDI5LjUgVjM2LjUgTDEyIDE2IFoiIGZpbGw9InVybCgjYmFyR2xhc3MpIiBvcGFjaXR5PSIwLjM1IiBzdHJva2U9IiM2NDc0OEIiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDwhLS0gTGlxdWlkIGluc2lkZSAtLT4KICA8cGF0aCBkPSJNMTcuNSAyMS41IEg0Ni41IEwzMiAzNy41IFoiIGZpbGw9InVybCgjYmFyRHJpbmspIi8+CiAgPCEtLSBDb2NrdGFpbCBwaWNrICYgb2xpdmUvY2hlcnJ5IC0tPgogIDxsaW5lIHgxPSIyNSIgeTE9IjExIiB4Mj0iMzYiIHkyPSIyNyIgc3Ryb2tlPSIjRjJDMDAxIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzEuNSIgY3k9IjIwLjUiIHI9IjMuNiIgZmlsbD0iIzIyQzU1RSIgc3Ryb2tlPSIjMTU4MDNEIiBzdHJva2Utd2lkdGg9IjEiLz4KICA8Y2lyY2xlIGN4PSIzMi41IiBjeT0iMTkuNSIgcj0iMS4yIiBmaWxsPSIjRUY0NDQ0Ii8+CiAgPCEtLSBTdGVtICYgQmFzZSBoaWdobGlnaHQgLS0+CiAgPHBhdGggZD0iTTMwLjUgMzcgVjUyLjUgTTIyLjUgNTQgSDQxLjUiIHN0cm9rZT0iIzQ3NTU2OSIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gU3BhcmtsZXMgLS0+CiAgPGNpcmNsZSBjeD0iMTUiIGN5PSIxMSIgcj0iMS44IiBmaWxsPSIjRjJDMDAxIi8+CiAgPGNpcmNsZSBjeD0iNTQiIGN5PSIyOCIgcj0iMS41IiBmaWxsPSIjQTg1NUY3Ii8+Cjwvc3ZnPg=="
   };
   const EMOJI_TO_TYPE_KEY = {
     '📸': 'spot', 'spot': 'spot',
     '🍔': 'food', 'food': 'food',
     '🚆': 'trans', 'trans': 'trans',
     '🏠': 'hotel', 'hotel': 'hotel',
-    '🛍️': 'shop', 'shop': 'shop'
+    '🛍️': 'shop', 'shop': 'shop',
+    '🍸': 'bar', '🍹': 'bar', '🍺': 'bar', 'bar': 'bar'
   };
   function normalizeItemTypeKey(iconVal) {
     return EMOJI_TO_TYPE_KEY[iconVal] || 'spot';
@@ -1112,6 +1142,19 @@
 
   let currentUserId = '';
   let personalUnsubscribe = null;
+  const DEFAULT_ESSENTIAL_PACKING_ITEMS = [
+      '護照 / 身分證件',
+      '錢包 / 現金 / 信用卡',
+      '手機與充電線',
+      '行動電源',
+      '萬國轉接頭',
+      '換洗衣物與內衣褲',
+      '個人盥洗與保養品',
+      '常備藥品',
+      '摺疊傘 / 雨具',
+      '網卡 / eSIM / 漫遊確認'
+  ];
+
   let localPacking = [];
   let localPrivateInfos = [];
 
@@ -2546,6 +2589,111 @@
       broadcastData('itinerary');
   }
 
+
+  let selectedPickWishIcon = 'spot';
+
+  function selectPickWishType(el) {
+      document.querySelectorAll('#pickWishTypeSelector .type-opt').forEach(n => n.classList.remove('active'));
+      el.classList.add('active');
+      selectedPickWishIcon = el.dataset.icon || 'spot';
+  }
+
+  function openPickWishlistModal() {
+      if (!acquireSectionLock('itinerary', '從口袋名單加入行程')) return;
+      const dayLbl = document.getElementById('pickWishlistDayLabel');
+      if (dayLbl) dayLbl.textContent = toChineseDayLabel(activeDayIndex + 1);
+      renderPickWishlistBody();
+      document.getElementById('pickWishlistModal').classList.add('show');
+  }
+
+  function renderPickWishlistBody() {
+      const body = document.getElementById('pickWishlistBody');
+      if (!body) return;
+      body.innerHTML = '';
+
+      const cats = appData.wishCats || [];
+      const items = appData.wishlist || [];
+      if (cats.length === 0 || items.length === 0) {
+          body.innerHTML = `<div style="padding:24px 12px; text-align:center; color:var(--text-sub); font-size:13.5px; line-height:1.6;">目前口袋名單還沒有收藏任何地點喔！<br>可以先到下方「口袋名單」分頁新增想去的地點。</div>`;
+          return;
+      }
+
+      const dayTitles = new Set(
+          (appData.itinerary || [])
+              .filter(it => it.dayIdx === activeDayIndex)
+              .map(it => (it.title || '').trim())
+      );
+
+      cats.forEach(cat => {
+          const catItems = items.filter(w => w.catId === cat.id);
+          if (catItems.length === 0) return;
+
+          const secTitle = document.createElement('div');
+          secTitle.style.cssText = 'font-size:13px; font-weight:800; color:var(--primary); margin:10px 0 6px 2px; border-left:3.5px solid var(--accent); padding-left:8px;';
+          secTitle.textContent = cat.title || '未命名分類';
+          body.appendChild(secTitle);
+
+          const group = document.createElement('div');
+          group.className = 'list-group';
+          group.style.marginBottom = '10px';
+
+          catItems.forEach(w => {
+              const alreadyAdded = dayTitles.has((w.title || '').trim());
+              const row = document.createElement('div');
+              row.className = 'list-item';
+              row.style.cssText = 'padding:10px 14px; cursor:pointer;';
+              row.onclick = () => quickAddWishlistToItinerary(w.id, row);
+              row.innerHTML = `
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:14.5px; font-weight:700; color:var(--text-main);">${escapeHtml(w.title)}</div>
+                  ${w.note ? `<div style="font-size:12px; color:var(--text-sub); margin-top:2px;">${escapeHtml(w.note)}</div>` : ''}
+                </div>
+                <span class="pick-add-badge" style="font-size:12px; font-weight:800; padding:4px 10px; border-radius:99px; white-space:nowrap; ${alreadyAdded ? 'background:var(--surface-sub); color:var(--text-sub); border:1px solid var(--separator);' : 'background:var(--accent); color:var(--primary);'}">${alreadyAdded ? '已加入' : '＋ 加入'}</span>
+              `;
+              group.appendChild(row);
+          });
+          body.appendChild(group);
+      });
+  }
+
+  function quickAddWishlistToItinerary(wishId, rowEl) {
+      if (checkAndBlockIfLocked('itinerary')) return;
+      const w = (appData.wishlist || []).find(x => x.id === wishId);
+      if (!w) return;
+
+      appData.itinerary.push({
+          id: 'i_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          dayIdx: activeDayIndex,
+          icon: selectedPickWishIcon || 'spot',
+          title: w.title || '',
+          note: w.note || '',
+          loc: w.loc || ''
+      });
+
+      renderItinerary();
+      // 寫入雲端但不釋放鎖定，讓使用者可以連續點選多個口袋名單項目
+      const now = Date.now();
+      const editor = currentUserId || '旅伴';
+      appData.updatedAt = now;
+      appData.updatedBy = editor;
+      appData.itineraryUpdatedAt = now;
+      appData.itineraryUpdatedBy = editor;
+      updateLastUpdatedUI();
+      saveDataLocally();
+      docRef.set(appData).catch(err => console.error("Firebase Sync Error:", err));
+      recordDailyUsage(0, 1);
+
+      if (rowEl) {
+          const badge = rowEl.querySelector('.pick-add-badge');
+          if (badge) {
+              badge.textContent = '✓ 已加入';
+              badge.style.background = 'var(--primary)';
+              badge.style.color = '#FFFFFF';
+              badge.style.border = 'none';
+          }
+      }
+  }
+
   function openAddWishCatModal() {
       if (!acquireSectionLock('wishlist', '新增分類')) return;
       editingWishCatId = null;
@@ -2673,21 +2821,32 @@
   }
 
   function loadTemplateFromLocal() {
-      const raw = localStorage.getItem(getTemplateStorageKey());
-      if (raw) {
+      const key = getTemplateStorageKey();
+      const seededKey = key + '_seeded_v1';
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
           try {
               const parsed = JSON.parse(raw);
               if (Array.isArray(parsed)) {
-                  userPackingTemplate = parsed;
+                  if (parsed.length === 0 && !localStorage.getItem(seededKey)) {
+                      userPackingTemplate = [...DEFAULT_ESSENTIAL_PACKING_ITEMS];
+                      localStorage.setItem(seededKey, '1');
+                      saveTemplateLocally();
+                  } else {
+                      userPackingTemplate = parsed;
+                  }
                   return;
               }
           } catch (e) {}
       }
-      userPackingTemplate = [];
+      userPackingTemplate = [...DEFAULT_ESSENTIAL_PACKING_ITEMS];
+      localStorage.setItem(seededKey, '1');
+      saveTemplateLocally();
   }
 
   function saveTemplateLocally() {
       localStorage.setItem(getTemplateStorageKey(), JSON.stringify(userPackingTemplate));
+      localStorage.setItem(getTemplateStorageKey() + '_seeded_v1', '1');
   }
 
   function syncTemplateData() {
@@ -2696,6 +2855,7 @@
           getTemplateDocRef(currentUserId).set({
               userId: currentUserId,
               templateItems: userPackingTemplate,
+              templateSeededV1: true,
               updatedAt: Date.now()
           }).catch(err => console.error("Template Firebase Sync Error:", err));
       }
@@ -2747,7 +2907,11 @@
                   return;
               }
               if (Array.isArray(data.templateItems)) {
-                  if (JSON.stringify(userPackingTemplate) !== JSON.stringify(data.templateItems)) {
+                  if (data.templateItems.length === 0 && !data.templateSeededV1) {
+                      userPackingTemplate = [...DEFAULT_ESSENTIAL_PACKING_ITEMS];
+                      syncTemplateData();
+                      renderTemplateItemsList();
+                  } else if (JSON.stringify(userPackingTemplate) !== JSON.stringify(data.templateItems)) {
                       userPackingTemplate = data.templateItems;
                       saveTemplateLocally();
                       renderTemplateItemsList();
@@ -2758,6 +2922,7 @@
               tDocRef.set({
                   userId: currentUserId,
                   templateItems: userPackingTemplate,
+                  templateSeededV1: true,
                   updatedAt: Date.now()
               }).catch(err => console.error("Template Firebase Init Error:", err));
           }
@@ -3145,7 +3310,7 @@
           if (gearBtn) gearBtn.classList.remove('active');
       }
       if (!skipRelease) {
-          if (id === 'itemModal') releaseSectionLock('itinerary');
+          if (id === 'itemModal' || id === 'pickWishlistModal') releaseSectionLock('itinerary');
           if (id === 'wishCatModal' || id === 'wishItemModal' || id === 'deleteWishCatModal') releaseSectionLock('wishlist');
       }
       document.getElementById(id).classList.remove('show');
