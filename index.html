@@ -298,6 +298,80 @@
   .list-item:active { background: var(--surface-sub); }
   
   /* 1. 口袋名單大標題：右側只有簡約數學符號感箭頭（> / v），點擊箭頭展開/縮小，點擊大標題其餘處編輯 */
+  /* 口袋名單與快速加入共用輕薄即時搜尋框 */
+  .search-bar-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    width: 100%;
+  }
+  .search-bar-icon {
+    position: absolute;
+    left: 11px;
+    width: 14px;
+    height: 14px;
+    color: var(--text-sub);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .search-bar-input {
+    width: 100%;
+    height: 32px;
+    background: var(--surface-sub);
+    border: 1px solid var(--separator);
+    border-radius: 10px;
+    padding: 0 30px 0 31px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    outline: none;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .search-bar-input:focus {
+    background: #FFFFFF;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-light);
+  }
+  .search-bar-input::placeholder {
+    color: #94A3B8;
+    font-weight: 500;
+  }
+  .search-bar-clear {
+    position: absolute;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: #CBD5E1;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .search-bar-clear.show {
+    display: inline-flex;
+  }
+  .search-empty-state {
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--text-sub);
+    font-size: 13.5px;
+    background: var(--surface-sub);
+    border: 1px dashed var(--separator);
+    border-radius: 14px;
+    margin-bottom: 16px;
+  }
+
   .wishlist-group-wrap {
     margin-bottom: 22px;
   }
@@ -684,12 +758,23 @@
 
 <!-- 頁面 2：口袋名單 -->
 <div class="page" id="page-wishlist">
-  <div class="section-title" style="display:flex; justify-content:space-between; align-items:flex-start;">
-    <div style="display:flex; flex-direction:column; gap:3px;">
+  <div class="section-title" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+    <div style="display:flex; flex-direction:column; gap:3px; min-width:0;">
       <span>想去的景點與美食分類清單</span>
       <span id="wishlistTotalCountDisplay" style="font-size:12px; color:var(--primary); font-weight:800;">共 0 個分類・0 個地點</span>
       <span id="wishlistLastUpdatedDisplay" class="last-sync-hint">尚未有更新紀錄</span>
     </div>
+  </div>
+
+  <div class="search-bar-wrap">
+    <span class="search-bar-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+        <circle cx="11" cy="11" r="7.5"></circle>
+        <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+      </svg>
+    </span>
+    <input type="text" class="search-bar-input" id="wishlistSearchInput" placeholder="搜尋分類、地點、地址或備註..." oninput="onWishlistSearchInput()">
+    <button type="button" class="search-bar-clear" id="wishlistSearchClearBtn" onclick="clearWishlistSearch()" aria-label="清除搜尋">✕</button>
   </div>
   
   <div id="wishlistContainer"></div>
@@ -841,6 +926,16 @@
       <div class="type-opt" data-icon="bar" onclick="selectPickWishType(this)"><img data-item-icon="bar" alt="酒吧"><span>酒吧</span></div>
       <div class="type-opt" data-icon="trans" onclick="selectPickWishType(this)"><img data-item-icon="trans" alt="交通"><span>交通</span></div>
       <div class="type-opt" data-icon="hotel" onclick="selectPickWishType(this)"><img data-item-icon="hotel" alt="住宿"><span>住宿</span></div>
+    </div>
+    <div class="search-bar-wrap" style="margin-bottom:8px;">
+      <span class="search-bar-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+          <circle cx="11" cy="11" r="7.5"></circle>
+          <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+        </svg>
+      </span>
+      <input type="text" class="search-bar-input" id="pickWishSearchInput" placeholder="快速搜尋口袋名單..." oninput="onPickWishSearchInput()">
+      <button type="button" class="search-bar-clear" id="pickWishSearchClearBtn" onclick="clearPickWishSearch()" aria-label="清除搜尋">✕</button>
     </div>
     <div id="pickWishlistBody" style="flex:1; overflow-y:auto; padding-right:2px; max-height:50vh;"></div>
   </div>
@@ -2265,7 +2360,56 @@
       renderWishlist();
   }
 
-  // 1. 口袋名單渲染（右側只留純數學符號感箭頭，點擊箭頭收合/展開，點擊大標題其餘處編輯）
+  let wishlistSearchQuery = '';
+  let pickWishSearchQuery = '';
+
+  function onWishlistSearchInput() {
+      const inp = document.getElementById('wishlistSearchInput');
+      wishlistSearchQuery = inp ? inp.value.trim() : '';
+      const clearBtn = document.getElementById('wishlistSearchClearBtn');
+      if (clearBtn) clearBtn.classList.toggle('show', wishlistSearchQuery.length > 0);
+      renderWishlist();
+  }
+
+  function clearWishlistSearch() {
+      const inp = document.getElementById('wishlistSearchInput');
+      if (inp) {
+          inp.value = '';
+          inp.focus();
+      }
+      wishlistSearchQuery = '';
+      const clearBtn = document.getElementById('wishlistSearchClearBtn');
+      if (clearBtn) clearBtn.classList.remove('show');
+      renderWishlist();
+  }
+
+  function onPickWishSearchInput() {
+      const inp = document.getElementById('pickWishSearchInput');
+      pickWishSearchQuery = inp ? inp.value.trim() : '';
+      const clearBtn = document.getElementById('pickWishSearchClearBtn');
+      if (clearBtn) clearBtn.classList.toggle('show', pickWishSearchQuery.length > 0);
+      renderPickWishlistBody();
+  }
+
+  function clearPickWishSearch() {
+      const inp = document.getElementById('pickWishSearchInput');
+      if (inp) {
+          inp.value = '';
+          inp.focus();
+      }
+      pickWishSearchQuery = '';
+      const clearBtn = document.getElementById('pickWishSearchClearBtn');
+      if (clearBtn) clearBtn.classList.remove('show');
+      renderPickWishlistBody();
+  }
+
+  function matchesWishKeyword(item, qLower) {
+      if (!qLower) return true;
+      const fields = [item.title, item.loc, item.note];
+      return fields.some(f => String(f || '').toLowerCase().includes(qLower));
+  }
+
+  // 1. 口袋名單渲染（右側只留純數學符號感箭頭，點擊箭頭收合/展開，點擊大標題其餘處編輯；支援展開式即時搜尋）
   function renderWishlist() {
       const catCount = (appData.wishCats || []).length;
       const itemCount = (appData.wishlist || []).length;
@@ -2276,10 +2420,20 @@
       container.innerHTML = '';
       
       if(!appData.wishCats || appData.wishCats.length === 0) return;
+
+      const qLower = (wishlistSearchQuery || '').toLowerCase();
+      let renderedAny = false;
       
       appData.wishCats.forEach(cat => {
-          const catItems = appData.wishlist.filter(w => w.catId === cat.id);
-          const isCollapsed = !!collapsedWishCats[cat.id];
+          const allCatItems = appData.wishlist.filter(w => w.catId === cat.id);
+          const catTitleMatched = qLower && String(cat.title || '').toLowerCase().includes(qLower);
+          const catItems = qLower
+              ? (catTitleMatched ? allCatItems : allCatItems.filter(w => matchesWishKeyword(w, qLower)))
+              : allCatItems;
+          if (qLower && !catTitleMatched && catItems.length === 0) return;
+
+          renderedAny = true;
+          const isCollapsed = qLower ? false : !!collapsedWishCats[cat.id];
           let html = `
           <div class="wishlist-group-wrap">
             <div class="wishlist-header-row" onclick="openEditWishCatModal('${cat.id}')" title="點擊標題可編輯或刪除此分類">
@@ -2317,6 +2471,10 @@
           `;
           container.innerHTML += html;
       });
+
+      if (qLower && !renderedAny) {
+          container.innerHTML = `<div class="search-empty-state">找不到符合「<strong>${escapeHtml(wishlistSearchQuery)}</strong>」的分類或地點</div>`;
+      }
   }
 
   // 5. 個人行李清單渲染（移除右側鉛筆圖示；點擊圓圈勾選、點擊文字可編輯或刪除）
@@ -2381,8 +2539,6 @@
       });
   }
 
-  const EXPORT_CALENDAR_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h.5A3.5 3.5 0 0 1 22 7.5v11a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 18.5v-11A3.5 3.5 0 0 1 5.5 4H6V3a1 1 0 0 1 1-1zm13 8H4v8.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V10zM8.5 13a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zm3.5 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zm3.5 0a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg>`;
-
   function generateExportPreviewHtml() {
       let html = `<div style="font-size:16px; font-weight:800; color:var(--primary); margin-bottom:6px;">【${escapeHtml(appData.tripName || 'Trip GO')}】</div>`;
       let baseDate = new Date(appData.startDate);
@@ -2392,7 +2548,7 @@
           const d = new Date(baseDate);
           d.setDate(d.getDate() + i);
           const dateStr = `${d.getMonth()+1}/${d.getDate()}`;
-          html += `<div class="export-sec-hdr">${EXPORT_CALENDAR_SVG}<span>${toChineseDayLabel(i+1)} ${dateStr}</span></div>`;
+          html += `<div class="export-sec-hdr"><span>${toChineseDayLabel(i+1)} ${dateStr}</span></div>`;
           const dayItems = appData.itinerary.filter(item => item.dayIdx === i);
           if (dayItems.length === 0) {
               html += `<div style="padding-left:12px; color:var(--text-sub); font-size:13px;">（尚無安排行程）</div>`;
@@ -2409,13 +2565,14 @@
       if (appData.wishCats && appData.wishCats.length > 0) {
           html += `<div class="export-sec-hdr" style="margin-top:16px;"><span>【口袋名單】</span></div>`;
           appData.wishCats.forEach(cat => {
-              html += `<div style="font-weight:800; color:var(--primary); margin:6px 0 3px 4px;">▸ ${escapeHtml(cat.title)}</div>`;
+              html += `<div style="font-weight:800; color:var(--primary); margin:10px 0 6px 4px;">▸ ${escapeHtml(cat.title)}</div>`;
               const catItems = appData.wishlist.filter(w => w.catId === cat.id);
-              catItems.forEach(w => {
-                  let wHtml = `<span style="font-weight:700;">- ${escapeHtml(w.title)}</span>`;
-                  if (w.loc) wHtml += ` <span style="color:var(--text-sub);">｜ ${escapeHtml(w.loc)}</span>`;
-                  if (w.note) wHtml += ` <span style="color:var(--text-sub);">（${escapeHtml(w.note)}）</span>`;
-                  html += `<div style="padding:2px 0 2px 16px; font-size:13.5px;">${wHtml}</div>`;
+              catItems.forEach((w, idx) => {
+                  let wLines = [`<div style="font-weight:700; color:var(--text-main);">${escapeHtml(w.title)}</div>`];
+                  if (w.loc) wLines.push(`<div style="color:var(--text-sub); word-break:break-all;">${escapeHtml(w.loc)}</div>`);
+                  if (w.note) wLines.push(`<div style="color:var(--text-sub);">${escapeHtml(w.note)}</div>`);
+                  const mb = (idx < catItems.length - 1) ? '12px' : '4px';
+                  html += `<div style="padding-left:14px; margin-bottom:${mb}; font-size:13.5px; line-height:1.5;">${wLines.join('')}</div>`;
               });
           });
       }
@@ -2432,7 +2589,7 @@
           const d = new Date(baseDate);
           d.setDate(d.getDate() + i);
           const dateStr = `${d.getMonth()+1}/${d.getDate()}`;
-          lines.push(`\n📅 ${toChineseDayLabel(i+1)} ${dateStr}`);
+          lines.push(`\n${toChineseDayLabel(i+1)} ${dateStr}`);
           const dayItems = appData.itinerary.filter(item => item.dayIdx === i);
           if (dayItems.length === 0) {
               lines.push(`  （尚無安排行程）`);
@@ -2449,14 +2606,18 @@
       if (appData.wishCats && appData.wishCats.length > 0) {
           lines.push(`\n【口袋名單】`);
           appData.wishCats.forEach(cat => {
-              lines.push(`▸ ${cat.title}`);
+              lines.push(`\n▸ ${cat.title}`);
               const catItems = appData.wishlist.filter(w => w.catId === cat.id);
-              catItems.forEach(w => {
-                  let wLine = `  - ${w.title}`;
-                  if (w.loc) wLine += ` ｜ ${w.loc}`;
-                  if (w.note) wLine += ` （${w.note}）`;
-                  lines.push(wLine);
-              });
+              const itemBlocks = catItems.map(w => {
+                  const sub = [];
+                  if (w.title) sub.push(w.title);
+                  if (w.loc) sub.push(w.loc);
+                  if (w.note) sub.push(w.note);
+                  return sub.join('\n');
+              }).filter(Boolean);
+              if (itemBlocks.length > 0) {
+                  lines.push(itemBlocks.join('\n\n'));
+              }
           });
       }
 
@@ -2602,6 +2763,11 @@
       if (!acquireSectionLock('itinerary', '從口袋名單加入行程')) return;
       const dayLbl = document.getElementById('pickWishlistDayLabel');
       if (dayLbl) dayLbl.textContent = toChineseDayLabel(activeDayIndex + 1);
+      pickWishSearchQuery = '';
+      const searchInp = document.getElementById('pickWishSearchInput');
+      if (searchInp) searchInp.value = '';
+      const clearBtn = document.getElementById('pickWishSearchClearBtn');
+      if (clearBtn) clearBtn.classList.remove('show');
       renderPickWishlistBody();
       document.getElementById('pickWishlistModal').classList.add('show');
   }
@@ -2624,9 +2790,17 @@
               .map(it => (it.title || '').trim())
       );
 
+      const qLower = (pickWishSearchQuery || '').toLowerCase();
+      let renderedAny = false;
+
       cats.forEach(cat => {
-          const catItems = items.filter(w => w.catId === cat.id);
+          const allCatItems = items.filter(w => w.catId === cat.id);
+          const catTitleMatched = qLower && String(cat.title || '').toLowerCase().includes(qLower);
+          const catItems = qLower
+              ? (catTitleMatched ? allCatItems : allCatItems.filter(w => matchesWishKeyword(w, qLower)))
+              : allCatItems;
           if (catItems.length === 0) return;
+          renderedAny = true;
 
           const secTitle = document.createElement('div');
           secTitle.style.cssText = 'font-size:13px; font-weight:800; color:var(--primary); margin:10px 0 6px 2px; border-left:3.5px solid var(--accent); padding-left:8px;';
@@ -2654,6 +2828,10 @@
           });
           body.appendChild(group);
       });
+
+      if (qLower && !renderedAny) {
+          body.innerHTML = `<div class="search-empty-state" style="margin:8px 0;">找不到符合「<strong>${escapeHtml(pickWishSearchQuery)}</strong>」的口袋名單項目</div>`;
+      }
   }
 
   function quickAddWishlistToItinerary(wishId, rowEl) {
